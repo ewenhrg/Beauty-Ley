@@ -216,6 +216,7 @@ export function ManageAppointment({
                 service={service}
                 staffId={appointment.staffId}
                 staff={catalog?.staff ?? []}
+                durationMin={appointment.duration}
                 date={date}
                 startAt={startAt}
                 revision={0}

@@ -20,11 +20,16 @@ export async function getCustomer(id: string) {
   return rows[0] ?? null;
 }
 
-export async function findCustomerByPhone(phone: string) {
+/** Every record sharing this number, newest first. */
+export async function findCustomersByPhone(phone: string) {
   const target = normalisePhone(phone);
-  if (!target) return null;
+  if (!target) return [];
   const customers = await listCustomers();
-  return customers.find((customer) => normalisePhone(customer.phone) === target) ?? null;
+  return customers.filter((customer) => normalisePhone(customer.phone) === target);
+}
+
+export async function findCustomerByPhone(phone: string) {
+  return (await findCustomersByPhone(phone))[0] ?? null;
 }
 
 type CustomerInput = {
@@ -40,12 +45,36 @@ type CustomerInput = {
  * details, or creates one. Internal notes are never overwritten from the
  * public booking form.
  */
-export async function upsertCustomer(input: CustomerInput) {
+export async function upsertCustomer(
+  input: CustomerInput,
+  options: { trusted?: boolean } = {},
+) {
   const store = getStore();
   const now = new Date().toISOString();
-  const existing = await findCustomerByPhone(input.phone);
+  const matches = await findCustomersByPhone(input.phone);
+  const existing = matches[0] ?? null;
 
-  if (existing) {
+  // A public booking only proves someone typed this phone number. It joins a
+  // record with that number only when nothing would change or leak (same name,
+  // no other email on file); otherwise it gets its own record, so it can neither
+  // rename a client nor read back their details. The team (trusted) updates freely.
+  if (!options.trusted) {
+    const fold = (value: string) => value.trim().toLowerCase();
+    const match = matches.find(
+      (row) =>
+        fold(row.first_name) === fold(input.first_name) &&
+        fold(row.last_name) === fold(input.last_name) &&
+        (!row.email || (input.email !== null && fold(row.email) === fold(input.email))),
+    );
+    if (match) {
+      if (match.email || !input.email) return match;
+      const patch: Partial<CustomerRow> = { email: input.email, updated_at: now };
+      const updated = await store.update("customers", match.id, patch);
+      return updated ?? { ...match, ...patch };
+    }
+  }
+
+  if (existing && options.trusted) {
     const patch: Partial<CustomerRow> = {
       first_name: input.first_name,
       last_name: input.last_name,

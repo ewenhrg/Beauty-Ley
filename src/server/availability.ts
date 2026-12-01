@@ -70,11 +70,8 @@ type Context = {
   service: ServiceRow;
   staff: StaffRow[];
   audience: BookingAudience;
-  /**
-   * Public online booking ignores existing appointments so several clients can
-   * share a créneau (many staff). Admin / internal still respect occupancy.
-   */
-  ignoreBusy: boolean;
+  /** The person the client asked for, when the audience lets them choose. */
+  preferredStaffId?: string;
   /** Optional override when the cart spans several prestations. */
   durationMin: number;
   /** Salon opening window per weekday, in local minutes; null when closed. */
@@ -107,12 +104,13 @@ async function loadContext(
   ]);
 
   const staffForService = assigned.length ? assigned : team;
-  const staff =
+  const pool =
     audience === "public"
-      ? publicStaffPool(category, staffForService, staffId).staff
+      ? publicStaffPool(category, staffForService, staffId)
       : staffId
-        ? staffForService.filter((member) => member.id === staffId)
-        : staffForService;
+        ? { staff: staffForService.filter((member) => member.id === staffId), preferredId: staffId }
+        : { staff: staffForService, preferredId: undefined };
+  const staff = pool.staff;
   if (!staff.length) return null;
 
   const businessByWeekday = new Map<number, Interval | null>();
@@ -147,7 +145,7 @@ async function loadContext(
     service,
     staff,
     audience,
-    ignoreBusy: audience === "public",
+    preferredStaffId: pool.preferredId,
     durationMin: resolvedDuration,
     businessByWeekday,
     closures: closures.map((row) => ({
@@ -196,7 +194,7 @@ async function freeIntervals(
 
   const busy = [
     ...(context.timeOffByStaff.get(member.id) ?? []),
-    ...(context.ignoreBusy ? [] : (busyByStaff.get(member.id) ?? [])),
+    ...(busyByStaff.get(member.id) ?? []),
   ];
   return subtract(windows, busy);
 }
@@ -268,9 +266,9 @@ async function computeSlots(
     return { date: dateKey, slots: [], reason: "closed", label: "Non disponible en ligne" };
   }
 
-  const busyByStaff = context.ignoreBusy
-    ? new Map<string, Interval[]>()
-    : await loadBusy(dateKey, context.staff);
+  // Each staff member's own bookings are subtracted, so a créneau stays open
+  // for parallel clients only while at least one teammate is actually free.
+  const busyByStaff = await loadBusy(dateKey, context.staff);
   const granularity = Math.max(5, settings.slot_granularity_min) * 60_000;
   const serviceMs = context.durationMin * 60_000;
   const earliest = now.getTime() + settings.min_notice_min * 60_000;
@@ -398,7 +396,6 @@ export async function resolveSlot(
       service: ServiceRow;
       settings: SettingsRow;
       durationMin: number;
-      ignoreBusy: boolean;
     }
   | { ok: false; reason: "service" | "slot" }
 > {
@@ -413,36 +410,28 @@ export async function resolveSlot(
   const slot = slots.find((candidate) => Date.parse(candidate.startAt) === startMs);
   if (!slot || !slot.staffIds.length) return { ok: false, reason: "slot" };
 
-  const preferred =
-    preferredStaffId && context.staff.some((member) => member.id === preferredStaffId)
-      ? preferredStaffId
-      : undefined;
+  // Public non-hair bookings drop the client's pick (the salon assigns).
+  const preferred = context.preferredStaffId;
 
-  const endMs = startMs + context.durationMin * 60_000;
+  // `slot.staffIds` only lists teammates free for this window. Spread the load:
+  // lightest day first, then catalogue order.
   const busy = await loadBusy(dateKey, context.staff);
-  const overlaps = (staffId: string) =>
-    (busy.get(staffId) ?? []).some((block) => block.start < endMs && block.end > startMs);
-
-  // Prefer staff who are actually free for this window, then lightest day load.
   const ranked = [...slot.staffIds].sort((a, b) => {
-    const free = Number(overlaps(a)) - Number(overlaps(b));
-    if (free !== 0) return free;
     const load = (busy.get(a)?.length ?? 0) - (busy.get(b)?.length ?? 0);
     if (load !== 0) return load;
     return slot.staffIds.indexOf(a) - slot.staffIds.indexOf(b);
   });
 
   if (preferred) {
+    // A client who picked someone keeps them, or gets a clear "slot taken".
     if (!slot.staffIds.includes(preferred)) return { ok: false, reason: "slot" };
-    const staffIds = [preferred, ...ranked.filter((id) => id !== preferred)];
     return {
       ok: true,
       staffId: preferred,
-      staffIds: context.ignoreBusy ? staffIds : [preferred],
+      staffIds: [preferred],
       service: context.service,
       settings: context.settings,
       durationMin: context.durationMin,
-      ignoreBusy: context.ignoreBusy,
     };
   }
 
@@ -453,7 +442,6 @@ export async function resolveSlot(
     service: context.service,
     settings: context.settings,
     durationMin: context.durationMin,
-    ignoreBusy: context.ignoreBusy,
   };
 }
 

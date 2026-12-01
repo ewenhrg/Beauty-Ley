@@ -7,6 +7,7 @@ import {
 } from "@/server/booking-cart";
 import { handler, jsonError, jsonOk } from "@/server/http";
 import { toAppointmentDto } from "@/server/presenters";
+import { clientIpFrom, hit } from "@/server/rate-limit";
 import {
   asInteger,
   asOptionalEmail,
@@ -73,6 +74,18 @@ function parseCartItems(body: Record<string, unknown>): BookingCartItem[] {
 }
 
 export const POST = handler(async (request: Request) => {
+  // A real client books a handful of times; scripted spam would fill the agenda.
+  const limited = hit(`book:ip:${clientIpFrom(request.headers)}`, 8, 60 * 60_000);
+  if (!limited.ok) {
+    const response = jsonError(
+      "RATE_LIMITED",
+      "Trop de réservations depuis cette connexion. Réessayez plus tard ou contactez le studio.",
+      429,
+    );
+    response.headers.set("Retry-After", String(limited.retryAfterSec));
+    return response;
+  }
+
   const body = await readJson(request);
 
   if (body.acceptTerms !== true) {

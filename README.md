@@ -111,9 +111,10 @@ suffit d'implémenter `MessageProvider` et de le retourner dans `getSmsProvider(
 CRON_SECRET=...
 ```
 
-Puis appelez `/api/cron/reminders` toutes les heures avec l'en-tête
-`Authorization: Bearer $CRON_SECRET` (Vercel Cron ou tout autre planificateur). Les rendez-vous
-situés dans 23 à 25 h reçoivent un rappel, une seule fois.
+`vercel.json` appelle `/api/cron/reminders` chaque jour à 06:00 UTC (8 h–9 h au Caire). Vercel
+ajoute lui-même l'en-tête `Authorization: Bearer $CRON_SECRET` dès que la variable est définie.
+Les rendez-vous situés entre 2 h et 26 h plus tard reçoivent un rappel, une seule fois. Un autre
+planificateur peut appeler la route plus souvent (toutes les heures, par exemple) sans doublon.
 
 ### 5. Paiement (non activé)
 

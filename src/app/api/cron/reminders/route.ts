@@ -6,9 +6,13 @@ import { listAppointments } from "@/server/repo/appointments";
 export const dynamic = "force-dynamic";
 
 /**
- * Sends the 24 h reminder for every upcoming appointment. Wire it to a Vercel
- * Cron entry (or any scheduler) hitting this route hourly with the
- * `CRON_SECRET` bearer token.
+ * Sends the reminder for every upcoming appointment. `vercel.json` calls it
+ * once a day at 06:00 UTC (08:00–09:00 in Cairo); Vercel adds the
+ * `CRON_SECRET` bearer token itself when that variable is set.
+ *
+ * The 24 h window (2 h → 26 h ahead) tiles exactly with a daily run, so every
+ * appointment is covered once, and the sent-once check makes an hourly
+ * schedule safe too.
  */
 export const GET = handler(async (request: Request) => {
   const secret = process.env.CRON_SECRET?.trim();
@@ -21,8 +25,8 @@ export const GET = handler(async (request: Request) => {
   }
 
   const now = Date.now();
-  const from = new Date(now + 23 * 3_600_000).toISOString();
-  const to = new Date(now + 25 * 3_600_000).toISOString();
+  const from = new Date(now + 2 * 3_600_000).toISOString();
+  const to = new Date(now + 26 * 3_600_000).toISOString();
 
   const upcoming = await listAppointments({ from, to, blockingOnly: true });
   let sent = 0;

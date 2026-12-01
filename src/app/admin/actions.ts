@@ -11,6 +11,7 @@ import {
   createSessionValue,
   firstAdminHref,
   hashPassword,
+  hasSessionSecret,
   sessionCookieOptions,
   type AdminPageId,
 } from "@/server/auth";
@@ -80,6 +81,7 @@ import {
   updateFlyerOffer,
 } from "@/server/repo/flyers";
 import { uploadFlyerImage } from "@/server/upload-image";
+import { clientIp, hit, reset } from "@/server/rate-limit";
 import { availablePaymentModes } from "@/server/payments";
 import { SupabaseError } from "@/server/db";
 import {
@@ -151,10 +153,28 @@ const ADMIN_PATHS = ["/admin", "/admin/calendrier", "/admin/rendez-vous"];
 export async function login(_state: ActionState, formData: FormData): Promise<ActionState> {
   const username = String(formData.get("username") ?? "");
   const password = String(formData.get("password") ?? "");
+  if (!hasSessionSecret()) {
+    return {
+      ok: false,
+      message: "Connexion désactivée : configurez ADMIN_PASSWORD ou ADMIN_SESSION_SECRET.",
+    };
+  }
+  // Per IP and per account, so one attacker cannot spray passwords and a
+  // targeted account cannot be hammered from many addresses.
+  const ip = await clientIp();
+  const accountKey = `login:user:${username.trim().toLowerCase() || "admin"}`;
+  const limited = [hit(`login:ip:${ip}`, 10, 15 * 60_000), hit(accountKey, 8, 15 * 60_000)].find(
+    (result) => !result.ok,
+  );
+  if (limited && !limited.ok) {
+    const minutes = Math.ceil(limited.retryAfterSec / 60);
+    return { ok: false, message: `Trop de tentatives. Réessayez dans ${minutes} min.` };
+  }
   const session = await authenticate(username, password);
   if (!session) {
     return { ok: false, message: "Identifiant ou mot de passe incorrect." };
   }
+  reset(accountKey);
   const store = await cookies();
   store.set(ADMIN_COOKIE, await createSessionValue(session.id), sessionCookieOptions);
   redirect(firstAdminHref(session));
