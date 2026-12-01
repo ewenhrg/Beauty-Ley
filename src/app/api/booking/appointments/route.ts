@@ -109,7 +109,8 @@ export const POST = handler(async (request: Request) => {
     staffId: typeof body.staffId === "string" && body.staffId ? body.staffId : undefined,
     startAt: asIsoInstant(body.startAt, "startAt"),
     durationMin: cart.durationMin,
-    price: cart.price,
+    price: cart.pricePerPerson,
+    partySize: cart.partySize,
     customer: {
       firstName: asString(body.firstName, "firstName", { max: 60 }),
       lastName: asString(body.lastName, "lastName", { max: 60 }),
@@ -133,6 +134,8 @@ export const POST = handler(async (request: Request) => {
       staff: described.staff,
       customer: described.customer,
       settings: described.settings,
+      group: described.group,
+      groupStaff: described.groupStaff,
       confirmationSent: delivery?.status === "sent",
     }),
     { status: 201 },

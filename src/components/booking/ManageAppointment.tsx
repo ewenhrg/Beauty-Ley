@@ -116,6 +116,12 @@ export function ManageAppointment({
       <dl className="mt-6 rounded-[1.75rem] border border-line bg-white/60 px-5 py-2 sm:px-7">
         <SummaryRow label="Prestation" value={appointment.serviceName} />
         <SummaryRow label="Professionnelle" value={appointment.staffName} />
+        {appointment.partySize > 1 ? (
+          <SummaryRow
+            label={t("booking.summary.party")}
+            value={t("booking.party.many", { n: appointment.partySize })}
+          />
+        ) : null}
         <SummaryRow
           label={t("booking.summary.date")}
           value={formatDateKey(appointment.date, { withYear: true, locale: intlLocale(locale) })}
@@ -160,7 +166,12 @@ export function ManageAppointment({
             >
               Ajouter à mon calendrier
             </a>
-            <ActionButton variant="ghost" onClick={() => setMode("reschedule")}>
+            {/* Same online deadline as cancelling: the server refuses later moves. */}
+            <ActionButton
+              variant="ghost"
+              onClick={() => setMode("reschedule")}
+              disabled={!appointment.canCancel}
+            >
               Modifier mon rendez-vous
             </ActionButton>
             <ActionButton
@@ -175,7 +186,7 @@ export function ManageAppointment({
           <p className="mt-5 text-xs leading-relaxed text-ink-soft">
             {appointment.canCancel
               ? `Annulation et modification gratuites jusqu'à ${cancellationWindowHours} h avant le rendez-vous.`
-              : `Le délai d'annulation en ligne (${cancellationWindowHours} h avant) est dépassé. Contactez directement le studio.`}
+              : `Le délai de modification et d'annulation en ligne (${cancellationWindowHours} h avant) est dépassé. Contactez directement le studio.`}
           </p>
 
           <a
@@ -214,9 +225,11 @@ export function ManageAppointment({
             <>
               <DateTimeStep
                 service={service}
-                staffId={appointment.staffId}
+                // A group needs several teammates at the new time, not this one.
+                staffId={appointment.partySize > 1 ? null : appointment.staffId}
                 staff={catalog?.staff ?? []}
                 durationMin={appointment.duration}
+                manage={{ reference: appointment.reference, token }}
                 date={date}
                 startAt={startAt}
                 revision={0}

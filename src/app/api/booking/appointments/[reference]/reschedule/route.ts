@@ -29,6 +29,8 @@ export const POST = handler(async (request: Request, context: Context) => {
       staff: described.staff,
       customer: described.customer,
       settings: described.settings,
+      group: described.group,
+      groupStaff: described.groupStaff,
     }),
   );
 });

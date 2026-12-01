@@ -11,7 +11,8 @@ function emptyDatabase(): Database {
   return Object.fromEntries(TABLE_NAMES.map((table) => [table, []])) as unknown as Database;
 }
 
-const FILE = path.join(process.cwd(), ".data", "booking.json");
+// Tests point this at a throwaway file so they never touch the dev data.
+const FILE = process.env.BOOKING_JSON_FILE || path.join(process.cwd(), ".data", "booking.json");
 
 /**
  * File-backed driver used for local development so the booking flow is fully

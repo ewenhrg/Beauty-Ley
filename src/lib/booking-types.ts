@@ -81,7 +81,10 @@ export type AppointmentDto = {
   date: string;
   time: string;
   duration: number;
+  /** Whole group when several people booked together. */
   price: number;
+  /** People booked together (one appointment each). */
+  partySize: number;
   priceKind: "fixed" | "from";
   serviceName: string;
   staffName: string;

@@ -72,6 +72,10 @@ type Context = {
   audience: BookingAudience;
   /** The person the client asked for, when the audience lets them choose. */
   preferredStaffId?: string;
+  /** Appointments being moved: their own time does not count as busy. */
+  ignoreAppointmentIds: string[];
+  /** A slot needs this many free teammates (one per person in a group). */
+  minStaff: number;
   /** Optional override when the cart spans several prestations. */
   durationMin: number;
   /** Salon opening window per weekday, in local minutes; null when closed. */
@@ -86,6 +90,8 @@ async function loadContext(
   staffId?: string,
   audience: BookingAudience = "internal",
   durationMin?: number,
+  ignoreAppointmentIds: string[] = [],
+  minStaff = 1,
 ): Promise<Context | null> {
   const service = await getService(serviceId);
   if (!service || !service.active) return null;
@@ -146,6 +152,8 @@ async function loadContext(
     staff,
     audience,
     preferredStaffId: pool.preferredId,
+    ignoreAppointmentIds,
+    minStaff: Math.max(1, Math.round(minStaff) || 1),
     durationMin: resolvedDuration,
     businessByWeekday,
     closures: closures.map((row) => ({
@@ -199,7 +207,7 @@ async function freeIntervals(
   return subtract(windows, busy);
 }
 
-async function loadBusy(dateKey: string, staff: StaffRow[]) {
+async function loadBusy(dateKey: string, staff: StaffRow[], ignoreAppointmentIds: string[] = []) {
   const dayStart = wallToInstant(dateKey, 0);
   const dayEnd = wallToInstant(addDays(dateKey, 1), 0);
   const appointments = await listOverlapping(dayStart.toISOString(), dayEnd.toISOString());
@@ -207,13 +215,22 @@ async function loadBusy(dateKey: string, staff: StaffRow[]) {
   const busyByStaff = new Map<string, Interval[]>();
   const ids = new Set(staff.map((member) => member.id));
   for (const appointment of appointments) {
-    if (!ids.has(appointment.staff_id)) continue;
+    if (!ids.has(appointment.staff_id) || ignoreAppointmentIds.includes(appointment.id)) continue;
     const list = busyByStaff.get(appointment.staff_id) ?? [];
     list.push({ start: Date.parse(appointment.start_at), end: Date.parse(appointment.end_at) });
     busyByStaff.set(appointment.staff_id, list);
   }
   return busyByStaff;
 }
+
+export type SlotOptions = {
+  durationMin?: number;
+  audience?: BookingAudience;
+  /** Moving existing appointments: treat their current time as free. */
+  ignoreAppointmentIds?: string[];
+  /** Group size: only keep slots with this many free teammates. */
+  partySize?: number;
+};
 
 export type SlotsResult = {
   date: string;
@@ -231,10 +248,17 @@ export async function getSlots(
   dateKey: string,
   staffId?: string,
   now: Date = new Date(),
-  options: { durationMin?: number; audience?: BookingAudience } = {},
+  options: SlotOptions = {},
 ): Promise<SlotsResult> {
   const audience = options.audience ?? (staffId ? "internal" : "public");
-  const context = await loadContext(serviceId, staffId, audience, options.durationMin);
+  const context = await loadContext(
+    serviceId,
+    staffId,
+    audience,
+    options.durationMin,
+    options.ignoreAppointmentIds,
+    options.partySize,
+  );
   if (!context) return { date: dateKey, slots: [], reason: "off", label: null };
   return computeSlots(context, dateKey, now);
 }
@@ -268,7 +292,7 @@ async function computeSlots(
 
   // Each staff member's own bookings are subtracted, so a créneau stays open
   // for parallel clients only while at least one teammate is actually free.
-  const busyByStaff = await loadBusy(dateKey, context.staff);
+  const busyByStaff = await loadBusy(dateKey, context.staff, context.ignoreAppointmentIds);
   const granularity = Math.max(5, settings.slot_granularity_min) * 60_000;
   const serviceMs = context.durationMin * 60_000;
   const earliest = now.getTime() + settings.min_notice_min * 60_000;
@@ -297,6 +321,7 @@ async function computeSlots(
 
   const order = new Map(context.staff.map((member, index) => [member.id, index]));
   const slots: Slot[] = [...byStart.entries()]
+    .filter(([, staffIds]) => staffIds.length >= context.minStaff)
     .sort(([a], [b]) => a - b)
     .map(([start, staffIds]) => ({
       time: minutesToLabel(Math.round((start - dayStart) / 60_000)),
@@ -323,10 +348,17 @@ export async function getAvailabilityRange(
   days: number,
   staffId?: string,
   now: Date = new Date(),
-  options: { durationMin?: number; audience?: BookingAudience } = {},
+  options: SlotOptions = {},
 ): Promise<{ days: DayAvailability[]; maxAdvanceDays: number }> {
   const audience = options.audience ?? (staffId ? "internal" : "public");
-  const context = await loadContext(serviceId, staffId, audience, options.durationMin);
+  const context = await loadContext(
+    serviceId,
+    staffId,
+    audience,
+    options.durationMin,
+    options.ignoreAppointmentIds,
+    options.partySize,
+  );
   if (!context) {
     return {
       days: Array.from({ length: days }, (_, index) => ({
@@ -361,10 +393,17 @@ export async function findNextOpenDay(
   staffId?: string,
   now: Date = new Date(),
   horizon = 60,
-  options: { durationMin?: number; audience?: BookingAudience } = {},
+  options: SlotOptions = {},
 ) {
   const audience = options.audience ?? (staffId ? "internal" : "public");
-  const context = await loadContext(serviceId, staffId, audience, options.durationMin);
+  const context = await loadContext(
+    serviceId,
+    staffId,
+    audience,
+    options.durationMin,
+    options.ignoreAppointmentIds,
+    options.partySize,
+  );
   if (!context) return null;
   const start = todayKey(now);
   const limit = Math.min(horizon, context.settings.max_advance_days);
@@ -388,6 +427,8 @@ export async function resolveSlot(
   now: Date = new Date(),
   audience: BookingAudience = "internal",
   durationMin?: number,
+  ignoreAppointmentIds: string[] = [],
+  partySize = 1,
 ): Promise<
   | {
       ok: true;
@@ -399,7 +440,14 @@ export async function resolveSlot(
     }
   | { ok: false; reason: "service" | "slot" }
 > {
-  const context = await loadContext(serviceId, preferredStaffId, audience, durationMin);
+  const context = await loadContext(
+    serviceId,
+    preferredStaffId,
+    audience,
+    durationMin,
+    ignoreAppointmentIds,
+    partySize,
+  );
   if (!context) return { ok: false, reason: "service" };
 
   const startMs = Date.parse(startAtIso);
@@ -415,7 +463,7 @@ export async function resolveSlot(
 
   // `slot.staffIds` only lists teammates free for this window. Spread the load:
   // lightest day first, then catalogue order.
-  const busy = await loadBusy(dateKey, context.staff);
+  const busy = await loadBusy(dateKey, context.staff, ignoreAppointmentIds);
   const ranked = [...slot.staffIds].sort((a, b) => {
     const load = (busy.get(a)?.length ?? 0) - (busy.get(b)?.length ?? 0);
     if (load !== 0) return load;

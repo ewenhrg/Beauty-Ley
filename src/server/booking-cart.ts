@@ -67,7 +67,11 @@ export async function resolveBookingCart(
 ): Promise<{
   primaryService: ServiceRow;
   durationMin: number;
+  /** Whole group. */
   price: number;
+  /** One person: what each appointment of the group is charged. */
+  pricePerPerson: number;
+  partySize: number;
   note: string;
   labels: string[];
 } | null> {
@@ -127,6 +131,8 @@ export async function resolveBookingCart(
     primaryService: anchor,
     durationMin: Math.max(5, Math.min(600, duration)),
     price: Math.max(0, price * size),
+    pricePerPerson: Math.max(0, price),
+    partySize: size,
     note: lines.join("\n").slice(0, 600),
     labels,
   };

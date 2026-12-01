@@ -13,7 +13,7 @@ export const POST = handler(async (request: Request, context: Context) => {
   const token = asString(body.token, "token");
 
   const appointment = await loadForCustomer(reference, token);
-  const cancelled = await cancelBooking({ appointment, by: "customer" });
+  const cancelled = await cancelBooking({ appointment, by: "customer", wholeGroup: true });
   const described = await describeAppointment(cancelled);
 
   if (!described.service || !described.staff || !described.customer) {
@@ -27,6 +27,8 @@ export const POST = handler(async (request: Request, context: Context) => {
       staff: described.staff,
       customer: described.customer,
       settings: described.settings,
+      group: described.group,
+      groupStaff: described.groupStaff,
     }),
   );
 });

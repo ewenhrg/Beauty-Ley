@@ -342,14 +342,12 @@ export function BookingFlow({
     }
   })();
 
-  const stepNumber = (() => {
-    const steps = flowSteps(state.chooseStaff).filter((step) => {
-      if (hideServiceStep && step === "service" && !state.items.length) return false;
-      return true;
-    });
-    const index = steps.indexOf(state.step);
-    return index >= 0 ? index + 1 : 1;
-  })();
+  // "Étape n" uses the same numbering as the progress bar above it.
+  const stepNumber = progressPosition(
+    state.step,
+    state.chooseStaff,
+    hideServiceStep && state.items.length === 0,
+  );
 
   const canContinue =
     state.step === "party"
@@ -466,7 +464,14 @@ export function BookingFlow({
             onSelectDate={(date) => dispatch({ type: "pickDate", date })}
             onSelectSlot={(slot, day) => {
               setDirection("forward");
-              dispatch({ type: "pickSlot", startAt: slot.startAt, time: slot.time, date: day });
+              dispatch({
+                type: "pickSlot",
+                startAt: slot.startAt,
+                time: slot.time,
+                date: day,
+                // One teammate per person: the free count caps the group size.
+                capacity: slot.staffIds.length || 1,
+              });
               setSubmitError(null);
               scrollToTop();
             }}
@@ -476,6 +481,7 @@ export function BookingFlow({
         {state.step === "party" ? (
           <PartySizeStep
             selected={state.partySize}
+            capacity={state.slotCapacity}
             stepNumber={stepNumber}
             onSelect={(partySize) => {
               setDirection("forward");
@@ -487,6 +493,7 @@ export function BookingFlow({
 
         {state.step === "summary" && state.date && state.time && state.startAt ? (
           <SummaryStep
+            stepNumber={stepNumber}
             selection={{
               labels: totals.labels,
               staff: staffMember,
@@ -590,6 +597,27 @@ export function BookingFlow({
   );
 }
 
+/** Steps shown in the progress bar: option and add-more screens belong to "service". */
+function progressSteps(chooseStaff: boolean, hideServiceStep: boolean) {
+  return flowSteps(chooseStaff).filter((step) => {
+    if (hideServiceStep && step === "service") return false;
+    // Keep the progress compact: hide intermediate helper steps on small labels.
+    if (step === "options" || step === "addMore") return false;
+    return true;
+  });
+}
+
+function progressStep(current: StepId, steps: StepId[], hideServiceStep: boolean): StepId {
+  if (current !== "options" && current !== "addMore") return current;
+  return hideServiceStep ? (steps[0] ?? current) : "service";
+}
+
+function progressPosition(current: StepId, chooseStaff: boolean, hideServiceStep: boolean) {
+  const steps = progressSteps(chooseStaff, hideServiceStep);
+  const index = steps.indexOf(progressStep(current, steps, hideServiceStep));
+  return index >= 0 ? index + 1 : 1;
+}
+
 function Progress({
   current,
   chooseStaff,
@@ -604,19 +632,9 @@ function Progress({
   onJump: (step: StepId) => void;
 }) {
   const t = useT();
-  const steps = flowSteps(chooseStaff).filter((step) => {
-    if (hideServiceStep && step === "service") return false;
-    // Keep the progress compact: hide intermediate helper steps on small labels.
-    if (step === "options" || step === "addMore") return false;
-    return true;
-  });
-  const mappedCurrent =
-    current === "options" || current === "addMore"
-      ? hideServiceStep
-        ? steps[0]
-        : "service"
-      : current;
-  const currentIndex = steps.indexOf(mappedCurrent ?? current);
+  const steps = progressSteps(chooseStaff, hideServiceStep);
+  const mappedCurrent = progressStep(current, steps, hideServiceStep);
+  const currentIndex = steps.indexOf(mappedCurrent);
   return (
     <nav aria-label={t("booking.stepsAria")}>
       <ol className="no-scrollbar -mx-5 flex items-center gap-1 overflow-x-auto px-5 sm:mx-0 sm:gap-2 sm:px-0">

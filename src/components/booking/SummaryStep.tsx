@@ -23,6 +23,7 @@ export function SummaryStep({
   selection,
   policy,
   chooseStaff,
+  stepNumber,
   onEditService,
   onEditStaff,
   onEditSlot,
@@ -31,6 +32,8 @@ export function SummaryStep({
   selection: BookingSelection;
   policy: { cancellationWindowHours: number; paymentLabel: string };
   chooseStaff: boolean;
+  /** Position in the progress bar, so "Étape n" matches it. */
+  stepNumber?: number;
   onEditService: () => void;
   onEditStaff: () => void;
   onEditSlot: () => void;
@@ -42,7 +45,7 @@ export function SummaryStep({
 
   return (
     <div>
-      <Eyebrow>{t("booking.step", { n: chooseStaff ? 6 : 5 })}</Eyebrow>
+      <Eyebrow>{t("booking.step", { n: stepNumber ?? (chooseStaff ? 5 : 4) })}</Eyebrow>
       <StepTitle>{t("booking.summary.title")}</StepTitle>
       <StepLead>{t("booking.summary.lead")}</StepLead>
 
