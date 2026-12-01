@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 export function PromoBanner({ messages }: { messages: string[] }) {
   const clean = messages.map((message) => message.trim()).filter(Boolean);
+  const signature = clean.join("|");
   const measureRef = useRef<HTMLDivElement | null>(null);
   const [copies, setCopies] = useState(12);
   const [durationSec, setDurationSec] = useState(18);
@@ -26,7 +27,7 @@ export function PromoBanner({ messages }: { messages: string[] }) {
     update();
     window.addEventListener("resize", update);
     return () => window.removeEventListener("resize", update);
-  }, [clean.join("|")]);
+  }, [signature, clean.length]);
 
   if (!clean.length) return null;
 

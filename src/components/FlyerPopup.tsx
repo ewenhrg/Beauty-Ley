@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 
 export type FlyerSlide = {
   id: string;
@@ -10,20 +10,23 @@ export type FlyerSlide = {
 
 const SESSION_KEY = "beautyley.flyer.dismissed";
 
+const subscribeNever = () => () => {};
+
+function readDismissed() {
+  try {
+    return sessionStorage.getItem(SESSION_KEY) === "1";
+  } catch {
+    return false; // private mode
+  }
+}
+
 export function FlyerPopup({ flyers }: { flyers: FlyerSlide[] }) {
-  const [open, setOpen] = useState(false);
+  // Dismissed earlier in this tab? The server renders it closed (no storage there).
+  const dismissedEarlier = useSyncExternalStore(subscribeNever, readDismissed, () => true);
+  const [closed, setClosed] = useState(false);
+  const open = flyers.length > 0 && !dismissedEarlier && !closed;
   const [index, setIndex] = useState(0);
   const scrollerRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    if (!flyers.length) return;
-    try {
-      if (sessionStorage.getItem(SESSION_KEY) === "1") return;
-    } catch {
-      /* private mode */
-    }
-    setOpen(true);
-  }, [flyers.length]);
 
   useEffect(() => {
     if (!open) return;
@@ -34,19 +37,21 @@ export function FlyerPopup({ flyers }: { flyers: FlyerSlide[] }) {
     };
   }, [open]);
 
+  const onKey = useEffectEvent((event: KeyboardEvent) => {
+    if (event.key === "Escape") close();
+    if (event.key === "ArrowRight") goTo(index + 1);
+    if (event.key === "ArrowLeft") goTo(index - 1);
+  });
+
   useEffect(() => {
     if (!open) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") close();
-      if (event.key === "ArrowRight") goTo(index + 1);
-      if (event.key === "ArrowLeft") goTo(index - 1);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, index, flyers.length]);
+    const listener = (event: KeyboardEvent) => onKey(event);
+    window.addEventListener("keydown", listener);
+    return () => window.removeEventListener("keydown", listener);
+  }, [open]);
 
   function close() {
-    setOpen(false);
+    setClosed(true);
     try {
       sessionStorage.setItem(SESSION_KEY, "1");
     } catch {

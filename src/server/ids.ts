@@ -1,4 +1,4 @@
-import { randomBytes, randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 
 /** Unambiguous alphabet — no I, O, 0, 1 — so references are easy to read aloud. */
 const REFERENCE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -15,6 +15,15 @@ export function newReference() {
   let out = "";
   for (const byte of bytes) out += REFERENCE_ALPHABET[byte % REFERENCE_ALPHABET.length];
   return `BL-${out}`;
+}
+
+/**
+ * Constant-time string comparison. Both sides are hashed first so neither the
+ * content nor the length of the secret leaks through response timing.
+ */
+export function safeEqual(a: string, b: string) {
+  const digest = (value: string) => createHash("sha256").update(value, "utf8").digest();
+  return timingSafeEqual(digest(a), digest(b));
 }
 
 export function newToken() {

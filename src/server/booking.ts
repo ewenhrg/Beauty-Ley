@@ -1,7 +1,7 @@
 import { resolveSlot } from "./availability";
 import { getStore, SupabaseError } from "./db";
 import type { AppointmentRow, AppointmentStatus, CustomerRow } from "./db/types";
-import { newId, newReference, newToken } from "./ids";
+import { newId, newReference, newToken, safeEqual } from "./ids";
 import { notifyAppointment, notifyStaff } from "./notifications";
 import { planFor } from "./payments";
 import {
@@ -208,7 +208,7 @@ export async function sendAppointmentEmail(
 export async function loadForCustomer(reference: string, token: string) {
   const appointment = await getAppointmentByReference(reference);
   if (!appointment) throw new BookingError("NOT_FOUND", "Rendez-vous introuvable.");
-  if (appointment.manage_token !== token) {
+  if (!safeEqual(appointment.manage_token, token)) {
     throw new BookingError("FORBIDDEN", "Lien de gestion invalide.");
   }
   return appointment;

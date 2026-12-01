@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import {
   createClosureAction,
   deleteClosureAction,
@@ -342,9 +343,9 @@ export function NotificationStatus({
       ) : channels.ntfyTopic && channels.ntfyUrl ? (
         <p className="mt-3 text-xs leading-relaxed text-ink-soft">
           Créez un compte par personne dans{" "}
-          <a href="/admin/comptes" className="text-terracotta underline">
+          <Link href="/admin/comptes" className="text-terracotta underline">
             Comptes
-          </a>
+          </Link>
           , lié à un membre de l&apos;équipe. Chaque compte a ensuite son propre sujet ntfy.
         </p>
       ) : (
