@@ -50,7 +50,7 @@ import {
   listStaff,
 } from "@/server/repo/catalog";
 import { deleteAppointment, getAppointment, updateAppointment } from "@/server/repo/appointments";
-import { deleteCustomer, updateCustomer } from "@/server/repo/customers";
+import { deleteCustomer, mergeCustomers, updateCustomer } from "@/server/repo/customers";
 import {
   createUser,
   deleteUser,
@@ -338,6 +338,27 @@ export async function deleteCustomerAction(
   }, ["/admin/clients"]);
   if (result.ok) redirect("/admin/clients");
   return result;
+}
+
+export async function mergeCustomerAction(
+  _state: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const session = await guard("clients");
+  return run(async () => {
+    // A login locked to its own agenda only sees part of the history.
+    if (agendaStaffId(session)) {
+      throw new ValidationError("Seul un compte avec accès à toutes les clientes peut fusionner.");
+    }
+    const keepId = asString(formData.get("keepId"), "keepId", { max: 80 });
+    const dropId = asString(formData.get("dropId"), "dropId", { max: 80 });
+    if (keepId === dropId) throw new ValidationError("Choisissez une autre fiche.");
+    const moved = await mergeCustomers(keepId, dropId);
+    if (moved === null) throw new ValidationError("Fiche introuvable.");
+    return moved === 1
+      ? "Fiches fusionnées : 1 rendez-vous déplacé."
+      : `Fiches fusionnées : ${moved} rendez-vous déplacés.`;
+  }, ["/admin/clients", `/admin/clients/${formData.get("keepId")}`]);
 }
 
 /* -------------------------------------------------------------------------- */
