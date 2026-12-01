@@ -18,7 +18,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       url: absolute(localizePath(locale, path)),
       lastModified,
       changeFrequency: page === "home" ? ("weekly" as const) : ("monthly" as const),
-      priority: page === "home" ? 1 : page === "services" || page === "prices" ? 0.9 : 0.7,
+      priority: page === "home" ? 1 : page === "services" ? 0.9 : 0.7,
       alternates: { languages },
     }));
   });

@@ -102,14 +102,24 @@ export function Footer() {
             </li>
           </ul>
           <div className="mt-8">
-            <LanguageSwitcher light />
+            <LanguageSwitcher light placement="up" />
           </div>
         </div>
       </div>
       <div className="border-t border-white/10">
-        <p className="mx-auto max-w-7xl px-5 py-5 text-[11px] tracking-[0.16em] text-cream/45 uppercase sm:px-8">
-          © {year} {salon.name} · {salon.city}
-        </p>
+        <div className="mx-auto flex max-w-7xl flex-col gap-2 px-5 py-5 text-[11px] tracking-[0.16em] text-cream/45 uppercase sm:flex-row sm:items-center sm:justify-between sm:px-8">
+          <p>
+            © {year} {salon.name} · {salon.city}
+          </p>
+          <a
+            href="https://wevalto.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="transition-colors hover:text-cream"
+          >
+            Site créé par Wevalto
+          </a>
+        </div>
       </div>
     </footer>
   );

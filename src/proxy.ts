@@ -16,6 +16,12 @@ export function proxy(request: NextRequest) {
   const url = request.nextUrl.clone();
   const { locale, path } = splitLocale(url.pathname);
 
+  // Prices are only shown while booking: the old price page points to services.
+  if (path === "/tarifs" || path.startsWith("/tarifs/")) {
+    url.pathname = localizePath(locale ?? DEFAULT_LOCALE, "/prestations");
+    return NextResponse.redirect(url, 308);
+  }
+
   // Legacy `?lang=fr` links → the language's own URL.
   const fromQuery = url.searchParams.get("lang");
   if (isLocale(fromQuery)) {

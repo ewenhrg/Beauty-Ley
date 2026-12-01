@@ -8,17 +8,19 @@ import { translate } from "@/i18n/t";
 import { categoryKey } from "@/i18n/keys";
 import { getSiteUrl } from "./site";
 
-export const PAGE_PATHS: Record<PageId, string> = {
+/** Public pages. The old price page now redirects to /prestations. */
+export type SitePage = Exclude<PageId, "prices">;
+
+export const PAGE_PATHS: Record<SitePage, string> = {
   home: "/",
   services: "/prestations",
-  prices: "/tarifs",
   gallery: "/galerie",
   contact: "/contact",
   book: "/reservation",
 };
 
 /** Title, description, canonical URL and hreflang alternates for one page in one language. */
-export function pageMetadata(locale: Locale, page: PageId): Metadata {
+export function pageMetadata(locale: Locale, page: SitePage): Metadata {
   const { title, description } = seoCopy(locale).pages[page];
   const path = PAGE_PATHS[page];
   const url = localizePath(locale, path);
@@ -121,7 +123,7 @@ export function faqJsonLd(locale: Locale) {
   };
 }
 
-export function breadcrumbJsonLd(locale: Locale, page: PageId) {
+export function breadcrumbJsonLd(locale: Locale, page: SitePage) {
   const siteUrl = getSiteUrl();
   const copy = seoCopy(locale);
   return {

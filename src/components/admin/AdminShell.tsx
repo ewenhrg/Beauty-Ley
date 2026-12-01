@@ -115,7 +115,7 @@ export function AdminShell({
 
         <div className="mt-auto space-y-1 border-t border-line pt-5">
           <div className="px-1 pb-3">
-            <LanguageSwitcher compact />
+            <LanguageSwitcher compact placement="up" align="left" />
           </div>
           <Link
             href="/"

@@ -22,12 +22,6 @@ export function ServicesPreview() {
               {t("services.title")}
             </Reveal>
           </div>
-          <LocalizedLink
-            href="/tarifs"
-            className="nav-link text-[11px] tracking-[0.22em] text-rose uppercase underline-offset-4 hover:text-ink"
-          >
-            {t("services.allPrices")}
-          </LocalizedLink>
         </div>
 
         <ul className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
