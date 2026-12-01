@@ -59,7 +59,6 @@ export const salon = {
 export const nav = [
   { href: "/", key: "nav.home" },
   { href: "/prestations", key: "nav.services" },
-  { href: "/tarifs", key: "nav.prices" },
   { href: "/galerie", key: "nav.gallery" },
   { href: "/reservation", key: "nav.book" },
   { href: "/contact", key: "nav.contact" },

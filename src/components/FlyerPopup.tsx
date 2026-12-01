@@ -9,6 +9,8 @@ export type FlyerSlide = {
 };
 
 const SESSION_KEY = "beautyley.flyer.dismissed";
+/** Let the visitor look around first: the flyer opens after this delay. */
+const OPEN_DELAY_MS = 10_000;
 
 const subscribeNever = () => () => {};
 
@@ -24,7 +26,15 @@ export function FlyerPopup({ flyers }: { flyers: FlyerSlide[] }) {
   // Dismissed earlier in this tab? The server renders it closed (no storage there).
   const dismissedEarlier = useSyncExternalStore(subscribeNever, readDismissed, () => true);
   const [closed, setClosed] = useState(false);
-  const open = flyers.length > 0 && !dismissedEarlier && !closed;
+  const [due, setDue] = useState(false);
+  const wanted = flyers.length > 0 && !dismissedEarlier && !closed;
+  const open = wanted && due;
+
+  useEffect(() => {
+    if (!wanted || due) return;
+    const timer = window.setTimeout(() => setDue(true), OPEN_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [wanted, due]);
   const [index, setIndex] = useState(0);
   const scrollerRef = useRef<HTMLDivElement | null>(null);
 

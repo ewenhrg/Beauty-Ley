@@ -87,7 +87,7 @@ const en: SeoCopy = {
     },
     {
       q: "How much does it cost?",
-      a: "All our prices are listed in Egyptian pounds (EGP) on the Prices page.",
+      a: "Prices, in Egyptian pounds (EGP), are shown when you book online, for the services you choose.",
     },
   ],
   reviews: {
@@ -162,7 +162,7 @@ const fr: SeoCopy = {
     },
     {
       q: "Quels sont les prix ?",
-      a: "Tous nos tarifs sont affichés en livres égyptiennes (EGP) sur la page Tarifs.",
+      a: "Les tarifs, en livres égyptiennes (EGP), s'affichent au moment de réserver en ligne, pour les prestations choisies.",
     },
   ],
   reviews: {
@@ -237,7 +237,7 @@ const de: SeoCopy = {
     },
     {
       q: "Was kostet es?",
-      a: "Alle Preise stehen in ägyptischen Pfund (EGP) auf der Preisseite.",
+      a: "Die Preise in ägyptischen Pfund (EGP) sehen Sie bei der Online-Buchung für die gewählten Leistungen.",
     },
   ],
   reviews: {
@@ -307,7 +307,7 @@ const it: SeoCopy = {
       q: "Quali trattamenti offrite?",
       a: "Manicure, pedicure, unghie gel e nail art, extension ciglia, sopracciglia, taglio, colore e piega, trucco permanente, ceretta, trattamenti viso e massaggi. Anche taglio uomo e barba.",
     },
-    { q: "Quanto costa?", a: "Tutti i prezzi sono indicati in lire egiziane (EGP) nella pagina Prezzi." },
+    { q: "Quanto costa?", a: "I prezzi, in lire egiziane (EGP), sono indicati al momento della prenotazione online per i servizi scelti." },
   ],
   reviews: {
     eyebrow: "Recensioni Google",
@@ -376,7 +376,7 @@ const es: SeoCopy = {
       q: "¿Qué servicios ofrecéis?",
       a: "Manicura, pedicura, uñas de gel y nail art, extensiones de pestañas, cejas, corte, color y brushing, maquillaje permanente, depilación, faciales y masajes. También corte de hombre y barba.",
     },
-    { q: "¿Cuánto cuesta?", a: "Todos los precios están en libras egipcias (EGP) en la página de Precios." },
+    { q: "¿Cuánto cuesta?", a: "Los precios, en libras egipcias (EGP), se muestran al reservar en línea, para los servicios elegidos." },
   ],
   reviews: {
     eyebrow: "Reseñas de Google",
@@ -445,7 +445,7 @@ const ru: SeoCopy = {
       q: "Какие услуги вы предлагаете?",
       a: "Маникюр, педикюр, гель-лак и дизайн ногтей, наращивание ресниц, брови, стрижка, окрашивание и укладка, перманентный макияж, депиляция, уход за лицом и массаж. Также мужская стрижка и борода.",
     },
-    { q: "Сколько это стоит?", a: "Все цены указаны в египетских фунтах (EGP) на странице «Цены»." },
+    { q: "Сколько это стоит?", a: "Цены в египетских фунтах (EGP) видны при онлайн-записи для выбранных услуг." },
   ],
   reviews: {
     eyebrow: "Отзывы Google",
@@ -507,7 +507,7 @@ const zh: SeoCopy = {
       q: "提供哪些服务？",
       a: "美甲、足部护理、光疗甲和美甲彩绘、嫁接睫毛、眉毛、剪发、染发和吹发、半永久妆、脱毛、面部护理和按摩，也提供男士理发和修胡。",
     },
-    { q: "价格如何？", a: "所有价格均以埃及镑（EGP）列在价格页面。" },
+    { q: "价格如何？", a: "在线预约时可查看所选服务的价格（埃及镑）。" },
   ],
   reviews: {
     eyebrow: "Google 评价",

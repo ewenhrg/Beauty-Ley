@@ -25,11 +25,31 @@ export function Header({ hasPromo = false }: { hasPromo?: boolean }) {
     setOpen(false);
   }
 
+  // Smart sticky: hide while scrolling down, show again as soon as the visitor
+  // scrolls up (or is near the top). Small moves are ignored to avoid flicker.
+  const [hidden, setHidden] = useState(false);
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
-    onScroll();
+    let lastY = window.scrollY;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const y = Math.max(0, window.scrollY);
+      setScrolled(y > 24);
+      const delta = y - lastY;
+      if (y < 96) setHidden(false);
+      else if (delta > 6) setHidden(true);
+      else if (delta < -6) setHidden(false);
+      if (Math.abs(delta) > 6 || y < 96) lastY = y;
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (frame) cancelAnimationFrame(frame);
+    };
   }, []);
 
   useEffect(() => {
@@ -40,14 +60,18 @@ export function Header({ hasPromo = false }: { hasPromo?: boolean }) {
   }, [open]);
 
   const light = home && !scrolled && !open;
+  // Never hide while the menu is open.
+  const tucked = hidden && !open;
 
   return (
     <header
-      className={`fixed inset-x-0 z-50 isolate transition-colors duration-300 ${
+      // Keyboard users tabbing into the header bring it back.
+      onFocusCapture={() => setHidden(false)}
+      className={`fixed inset-x-0 z-50 isolate transition-[background-color,color,box-shadow,transform] duration-300 ease-out motion-reduce:transition-none ${
         hasPromo ? "top-[var(--promo-banner-h)]" : "top-0 pt-[env(safe-area-inset-top)]"
       } ${
         light ? "bg-transparent text-cream" : "bg-cream/92 text-ink shadow-soft backdrop-blur-md"
-      }`}
+      } ${tucked ? "-translate-y-[calc(100%+var(--promo-banner-h))]" : "translate-y-0"}`}
     >
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-5 py-4 lg:px-8">
         <LocalizedLink
@@ -100,6 +124,7 @@ export function Header({ hasPromo = false }: { hasPromo?: boolean }) {
         </div>
 
         <div className="flex items-center gap-2 lg:hidden">
+          <LanguageSwitcher light={light && !open} compact />
           <button
             type="button"
             className="relative z-10 flex h-11 w-11 items-center justify-center"
@@ -116,10 +141,6 @@ export function Header({ hasPromo = false }: { hasPromo?: boolean }) {
             </span>
           </button>
         </div>
-      </div>
-
-      <div className="flex justify-center px-3 pb-3 lg:hidden">
-        <LanguageSwitcher light={light} compact />
       </div>
 
       <div
