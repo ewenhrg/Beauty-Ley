@@ -71,9 +71,11 @@ describe("group bookings: one appointment per person", () => {
       customer: described.customer!,
       settings: described.settings,
       group: described.group,
+      groupStaff: described.groupStaff,
     });
     expect(dto.partySize).toBe(2);
     expect(dto.price).toBe(2200);
+    expect(dto.staffName.split(" & ").sort()).toEqual(["Alia", "Bassma"]);
   });
 });
 

@@ -35,6 +35,12 @@ export function ConfirmationView({ appointment }: { appointment: AppointmentDto 
         <dl className="mt-5 space-y-3.5 text-sm">
           <Row label={t("booking.summary.date")} value={formatDateKey(appointment.date, { locale: intlLocale(locale) })} />
           <Row label={t("booking.summary.time")} value={appointment.time} />
+          {appointment.partySize > 1 ? (
+            <Row
+              label={t("booking.summary.party")}
+              value={t("booking.party.many", { n: appointment.partySize })}
+            />
+          ) : null}
           <Row label={t("booking.summary.duration")} value={formatDuration(appointment.duration)} />
           <Row
             label={t("booking.summary.price")}

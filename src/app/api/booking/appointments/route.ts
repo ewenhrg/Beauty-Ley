@@ -135,6 +135,7 @@ export const POST = handler(async (request: Request) => {
       customer: described.customer,
       settings: described.settings,
       group: described.group,
+      groupStaff: described.groupStaff,
       confirmationSent: delivery?.status === "sent",
     }),
     { status: 201 },

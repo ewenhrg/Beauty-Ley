@@ -25,6 +25,7 @@ export const GET = handler(async (request: Request, context: Context) => {
       customer: described.customer,
       settings: described.settings,
       group: described.group,
+      groupStaff: described.groupStaff,
     }),
   );
 });

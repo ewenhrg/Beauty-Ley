@@ -218,7 +218,13 @@ export async function describeAppointment(appointment: AppointmentRow) {
     getSettings(),
   ]);
   const group = await groupOf(appointment);
-  return { appointment, service, staff, customer, settings, group };
+  // Who looks after each person of a group, for the client-facing views.
+  const groupStaff: Record<string, string> = {};
+  for (const staffId of new Set(group.map((row) => row.staff_id))) {
+    const member = staffId === appointment.staff_id ? staff : await getStaff(staffId);
+    if (member) groupStaff[staffId] = staffDisplayName(member);
+  }
+  return { appointment, service, staff, customer, settings, group, groupStaff };
 }
 
 async function notificationContext(appointment: AppointmentRow) {

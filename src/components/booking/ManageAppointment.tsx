@@ -116,6 +116,12 @@ export function ManageAppointment({
       <dl className="mt-6 rounded-[1.75rem] border border-line bg-white/60 px-5 py-2 sm:px-7">
         <SummaryRow label="Prestation" value={appointment.serviceName} />
         <SummaryRow label="Professionnelle" value={appointment.staffName} />
+        {appointment.partySize > 1 ? (
+          <SummaryRow
+            label={t("booking.summary.party")}
+            value={t("booking.party.many", { n: appointment.partySize })}
+          />
+        ) : null}
         <SummaryRow
           label={t("booking.summary.date")}
           value={formatDateKey(appointment.date, { withYear: true, locale: intlLocale(locale) })}

@@ -137,6 +137,8 @@ export function toAppointmentDto(input: {
   confirmationSent?: boolean;
   /** Every appointment booked with this one (a group); defaults to itself. */
   group?: AppointmentRow[];
+  /** Staff id to display name, for every teammate of the group. */
+  groupStaff?: Record<string, string>;
 }): AppointmentDto {
   const {
     appointment,
@@ -147,6 +149,7 @@ export function toAppointmentDto(input: {
     now = new Date(),
     confirmationSent = false,
     group = [appointment],
+    groupStaff = {},
   } = input;
   // Same status as this one: live members, or the cancelled ones together.
   const members = group.filter(
@@ -168,7 +171,10 @@ export function toAppointmentDto(input: {
     partySize: Math.max(1, members.length),
     priceKind: service.price_kind,
     serviceName: service.name,
-    staffName: staffDisplayName(staff),
+    // A group names every teammate: "Alia & Bassma".
+    staffName:
+      [...new Set(members.map((row) => groupStaff[row.staff_id]).filter(Boolean))].join(" & ") ||
+      staffDisplayName(staff),
     staffId: staff.id,
     serviceId: service.id,
     customerFirstName: customer.first_name,
