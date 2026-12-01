@@ -1,3 +1,4 @@
+import Image from "next/image";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 
 /** Shared building blocks of the booking flow, styled from the site tokens. */
@@ -83,11 +84,14 @@ export function Avatar({
 
   if (photo) {
     return (
-      <img
+      <Image
         src={photo}
         alt={name}
+        width={80}
+        height={80}
+        // Staff photos may live on any host the team pastes: serve them as-is.
+        unoptimized
         className={`${dimensions} shrink-0 rounded-full object-cover`}
-        loading="lazy"
       />
     );
   }

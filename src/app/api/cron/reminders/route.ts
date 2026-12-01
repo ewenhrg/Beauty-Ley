@@ -1,5 +1,6 @@
 import { sendAppointmentEmail } from "@/server/booking";
 import { handler, jsonError, jsonOk } from "@/server/http";
+import { safeEqual } from "@/server/ids";
 import { hasReminderBeenSent } from "@/server/notifications";
 import { listAppointments } from "@/server/repo/appointments";
 
@@ -20,7 +21,7 @@ export const GET = handler(async (request: Request) => {
     return jsonError("NOT_CONFIGURED", "CRON_SECRET n'est pas configuré.", 503);
   }
   const provided = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
-  if (provided !== secret) {
+  if (!provided || !safeEqual(provided, secret)) {
     return jsonError("FORBIDDEN", "Jeton invalide.", 403);
   }
 

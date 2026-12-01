@@ -2,6 +2,7 @@ import { pbkdf2Sync, randomBytes, timingSafeEqual as nodeTimingSafeEqual } from 
 import { cookies } from "next/headers";
 import { ADMIN_NAV, ADMIN_PAGE_IDS, OWNER_ID, OWNER_USERNAMES, type AdminPageId } from "./admin-pages";
 import type { AdminUserRow } from "./db/types";
+import { safeEqual } from "./ids";
 import { findUserByUsername, getUser } from "./repo/users";
 
 export { ADMIN_NAV, ADMIN_PAGE_IDS, OWNER_ID, type AdminPageId };
@@ -139,7 +140,7 @@ function sessionFromUser(row: AdminUserRow): AdminSession {
 export function checkPassword(candidate: string) {
   const expected = process.env.ADMIN_PASSWORD?.trim();
   if (!expected) return false;
-  return timingSafeEqual(candidate, expected);
+  return safeEqual(candidate, expected);
 }
 
 export async function authenticate(username: string, password: string): Promise<AdminSession | null> {

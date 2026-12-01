@@ -42,7 +42,7 @@ export function HybridReservation() {
     return () => controller.abort();
   }, [t]);
 
-  const services = catalog?.services ?? [];
+  const services = useMemo(() => catalog?.services ?? [], [catalog]);
   const categories = useMemo(() => {
     if (!catalog) return [];
     const used = new Set(services.map((service) => service.categoryId));

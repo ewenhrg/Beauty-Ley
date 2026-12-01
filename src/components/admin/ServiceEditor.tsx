@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import {
   deleteCategoryAction,
@@ -319,9 +320,9 @@ function ServiceForm({
             <p className="mt-2 text-xs text-ink-soft">
               Cochez les jours où cette prestation apparaît dans le calendrier client. Les horaires
               précis viennent des{" "}
-              <a href="/admin/parametres" className="underline underline-offset-2">
+              <Link href="/admin/parametres" className="underline underline-offset-2">
                 horaires du salon
-              </a>{" "}
+              </Link>{" "}
               et du planning de l&apos;équipe. Laissez tous cochés pour suivre uniquement ces
               horaires.
             </p>

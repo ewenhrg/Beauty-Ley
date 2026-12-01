@@ -39,11 +39,14 @@ export function DateTimeStep({
   const t = useT();
   const locale = useLocale();
   const intl = intlLocale(locale);
-  const PERIODS = [
-    { id: "morning" as const, label: t("booking.slot.morning"), from: 0, to: 12 * 60 },
-    { id: "afternoon" as const, label: t("booking.slot.afternoon"), from: 12 * 60, to: 17 * 60 },
-    { id: "evening" as const, label: t("booking.slot.evening"), from: 17 * 60, to: 24 * 60 },
-  ];
+  const PERIODS = useMemo(
+    () => [
+      { id: "morning" as const, label: t("booking.slot.morning"), from: 0, to: 12 * 60 },
+      { id: "afternoon" as const, label: t("booking.slot.afternoon"), from: 12 * 60, to: 17 * 60 },
+      { id: "evening" as const, label: t("booking.slot.evening"), from: 17 * 60, to: 24 * 60 },
+    ],
+    [t],
+  );
   const today = todayKey();
   const [monthKey, setMonthKey] = useState(() => (date ?? today).slice(0, 7));
   const duration = durationMin ?? service.duration;
@@ -63,7 +66,7 @@ export function DateTimeStep({
           (slot) => slot.minutes >= period.from && slot.minutes < period.to,
         ),
       })).filter((period) => period.slots.length > 0),
-    [slots.slots],
+    [PERIODS, slots.slots],
   );
 
   const quickDays = [
