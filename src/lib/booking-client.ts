@@ -130,6 +130,14 @@ export function createAppointment(payload: BookingPayload) {
   });
 }
 
+export function fetchAppointment(reference: string, token: string, signal?: AbortSignal) {
+  const query = new URLSearchParams({ t: token });
+  return request<AppointmentDto>(
+    `/api/booking/appointments/${encodeURIComponent(reference)}?${query}`,
+    { signal },
+  );
+}
+
 export function cancelAppointment(reference: string, token: string) {
   return request<AppointmentDto>(`/api/booking/appointments/${reference}/cancel`, {
     method: "POST",

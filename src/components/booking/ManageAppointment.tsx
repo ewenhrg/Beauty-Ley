@@ -160,7 +160,12 @@ export function ManageAppointment({
             >
               Ajouter à mon calendrier
             </a>
-            <ActionButton variant="ghost" onClick={() => setMode("reschedule")}>
+            {/* Same online deadline as cancelling: the server refuses later moves. */}
+            <ActionButton
+              variant="ghost"
+              onClick={() => setMode("reschedule")}
+              disabled={!appointment.canCancel}
+            >
               Modifier mon rendez-vous
             </ActionButton>
             <ActionButton
@@ -175,7 +180,7 @@ export function ManageAppointment({
           <p className="mt-5 text-xs leading-relaxed text-ink-soft">
             {appointment.canCancel
               ? `Annulation et modification gratuites jusqu'à ${cancellationWindowHours} h avant le rendez-vous.`
-              : `Le délai d'annulation en ligne (${cancellationWindowHours} h avant) est dépassé. Contactez directement le studio.`}
+              : `Le délai de modification et d'annulation en ligne (${cancellationWindowHours} h avant) est dépassé. Contactez directement le studio.`}
           </p>
 
           <a
