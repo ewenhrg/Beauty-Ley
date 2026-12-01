@@ -49,6 +49,7 @@ async function load(reference: string, token?: string): Promise<Loaded> {
         staff: described.staff,
         customer: described.customer,
         settings: described.settings,
+      group: described.group,
       }),
       cancellationWindowHours: described.settings.cancellation_window_hours,
     };

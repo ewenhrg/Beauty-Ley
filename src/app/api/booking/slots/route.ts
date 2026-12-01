@@ -1,4 +1,5 @@
 import { getSlots } from "@/server/availability";
+import { movingGroup } from "@/server/booking";
 import { handler, jsonOk } from "@/server/http";
 import { asDateKey, asInteger, asString } from "@/server/validation";
 
@@ -15,6 +16,11 @@ export const GET = handler(async (request: Request) => {
     ? asInteger(durationRaw, "durationMin", { min: 5, max: 600 })
     : undefined;
 
-  const result = await getSlots(serviceId, date, staffId, new Date(), { durationMin });
+  const moving = await movingGroup(params);
+
+  const result = await getSlots(serviceId, date, staffId, new Date(), {
+    durationMin,
+    ...moving,
+  });
   return jsonOk(result);
 });

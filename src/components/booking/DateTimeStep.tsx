@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import type { ManageKey } from "@/lib/booking-client";
 import type { ServiceDto, SlotDto, StaffDto } from "@/lib/booking-types";
 import { addDays, formatDateKey, todayKey } from "@/lib/time";
 import { BookingCalendar } from "./BookingCalendar";
@@ -19,6 +20,7 @@ export function DateTimeStep({
   stepNumber = 3,
   revealStaff = true,
   durationMin,
+  manage,
   onSelectDate,
   onSelectSlot,
 }: {
@@ -33,6 +35,8 @@ export function DateTimeStep({
   revealStaff?: boolean;
   /** Combined cart duration for one person. */
   durationMin?: number;
+  /** Set on the manage page: the appointment being moved frees its own time. */
+  manage?: ManageKey;
   onSelectDate: (date: string) => void;
   onSelectSlot: (slot: SlotDto, date: string) => void;
 }) {
@@ -47,13 +51,13 @@ export function DateTimeStep({
   const today = todayKey();
   const [monthKey, setMonthKey] = useState(() => (date ?? today).slice(0, 7));
   const duration = durationMin ?? service.duration;
-  const month = useMonthAvailability(service.id, staffId, monthKey, revision, duration);
+  const month = useMonthAvailability(service.id, staffId, monthKey, revision, duration, manage);
 
   // Until the client picks a day, preselect the first bookable one of the month.
   const suggested =
     month.nextOpenDay && month.nextOpenDay.slice(0, 7) === monthKey ? month.nextOpenDay : null;
   const activeDate = date ?? suggested;
-  const slots = useSlots(service.id, staffId, activeDate, revision, duration);
+  const slots = useSlots(service.id, staffId, activeDate, revision, duration, manage);
 
   const grouped = useMemo(
     () =>

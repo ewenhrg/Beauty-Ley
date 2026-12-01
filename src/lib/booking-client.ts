@@ -49,6 +49,15 @@ export function fetchCatalog(signal?: AbortSignal) {
   return request<CatalogDto>("/api/booking/catalog", { signal });
 }
 
+/** Identifies the appointment being moved, so its own time counts as free. */
+export type ManageKey = { reference: string; token: string };
+
+function addManage(query: URLSearchParams, manage?: ManageKey) {
+  if (!manage) return;
+  query.set("reference", manage.reference);
+  query.set("t", manage.token);
+}
+
 export function fetchAvailability(
   params: {
     serviceId: string;
@@ -57,6 +66,7 @@ export function fetchAvailability(
     days: number;
     withNext?: boolean;
     durationMin?: number;
+    manage?: ManageKey;
   },
   signal?: AbortSignal,
 ) {
@@ -68,6 +78,7 @@ export function fetchAvailability(
   if (params.staffId) query.set("staffId", params.staffId);
   if (params.withNext) query.set("withNext", "1");
   if (params.durationMin) query.set("durationMin", String(params.durationMin));
+  addManage(query, params.manage);
   return request<{ days: DayDto[]; maxAdvanceDays: number; nextOpenDay: string | null }>(
     `/api/booking/availability?${query}`,
     { signal },
@@ -75,12 +86,19 @@ export function fetchAvailability(
 }
 
 export function fetchSlots(
-  params: { serviceId: string; staffId?: string; date: string; durationMin?: number },
+  params: {
+    serviceId: string;
+    staffId?: string;
+    date: string;
+    durationMin?: number;
+    manage?: ManageKey;
+  },
   signal?: AbortSignal,
 ) {
   const query = new URLSearchParams({ serviceId: params.serviceId, date: params.date });
   if (params.staffId) query.set("staffId", params.staffId);
   if (params.durationMin) query.set("durationMin", String(params.durationMin));
+  addManage(query, params.manage);
   return request<{ date: string; slots: SlotDto[]; reason: DayDto["reason"]; label: string | null }>(
     `/api/booking/slots?${query}`,
     { signal },

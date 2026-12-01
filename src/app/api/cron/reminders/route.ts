@@ -31,10 +31,21 @@ export const GET = handler(async (request: Request) => {
   const upcoming = await listAppointments({ from, to, blockingOnly: true });
   let sent = 0;
 
+  // A group (same client, start and booking time) gets a single reminder.
+  const groups = new Map<string, typeof upcoming>();
   for (const appointment of upcoming) {
     if (appointment.status === "CANCELLED") continue;
-    if (await hasReminderBeenSent(appointment.id)) continue;
-    await sendAppointmentEmail("reminder", appointment);
+    const key = `${appointment.customer_id}|${appointment.start_at}|${appointment.created_at}`;
+    groups.set(key, [...(groups.get(key) ?? []), appointment]);
+  }
+
+  for (const members of groups.values()) {
+    let already = false;
+    for (const member of members) {
+      if (await hasReminderBeenSent(member.id)) already = true;
+    }
+    if (already) continue;
+    await sendAppointmentEmail("reminder", members[0]);
     sent += 1;
   }
 

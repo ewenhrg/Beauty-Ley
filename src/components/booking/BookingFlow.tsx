@@ -466,7 +466,14 @@ export function BookingFlow({
             onSelectDate={(date) => dispatch({ type: "pickDate", date })}
             onSelectSlot={(slot, day) => {
               setDirection("forward");
-              dispatch({ type: "pickSlot", startAt: slot.startAt, time: slot.time, date: day });
+              dispatch({
+                type: "pickSlot",
+                startAt: slot.startAt,
+                time: slot.time,
+                date: day,
+                // One teammate per person: the free count caps the group size.
+                capacity: slot.staffIds.length || 1,
+              });
               setSubmitError(null);
               scrollToTop();
             }}
@@ -476,6 +483,7 @@ export function BookingFlow({
         {state.step === "party" ? (
           <PartySizeStep
             selected={state.partySize}
+            capacity={state.slotCapacity}
             stepNumber={stepNumber}
             onSelect={(partySize) => {
               setDirection("forward");

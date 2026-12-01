@@ -1,7 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { BookingApiError, fetchAvailability, fetchSlots } from "@/lib/booking-client";
+import {
+  BookingApiError,
+  fetchAvailability,
+  fetchSlots,
+  type ManageKey,
+} from "@/lib/booking-client";
 import type { DayDto, SlotDto } from "@/lib/booking-types";
 import { calendarWindow } from "./BookingCalendar";
 
@@ -34,9 +39,12 @@ export function useMonthAvailability(
   /** Bumped after a booking so the calendar reflects the new occupancy. */
   revision = 0,
   durationMin?: number,
+  manage?: ManageKey,
 ) {
   const [result, setResult] = useState<MonthResult>(emptyMonth);
-  const key = `${serviceId}|${staffId}|${monthKey}|${durationMin ?? ""}|${revision}`;
+  const manageRef = manage?.reference ?? "";
+  const manageToken = manage?.token ?? "";
+  const key = `${serviceId}|${staffId}|${monthKey}|${durationMin ?? ""}|${manageRef}|${revision}`;
 
   useEffect(() => {
     if (!serviceId) return;
@@ -51,6 +59,7 @@ export function useMonthAvailability(
         days,
         withNext: true,
         durationMin,
+        manage: manageRef ? { reference: manageRef, token: manageToken } : undefined,
       },
       controller.signal,
     )
@@ -76,7 +85,7 @@ export function useMonthAvailability(
       });
 
     return () => controller.abort();
-  }, [key, serviceId, staffId, monthKey, durationMin]);
+  }, [key, serviceId, staffId, monthKey, durationMin, manageRef, manageToken]);
 
   return {
     days: result.key === key ? result.days : new Map<string, DayDto>(),
@@ -109,17 +118,28 @@ export function useSlots(
   date: string | null,
   revision = 0,
   durationMin?: number,
+  manage?: ManageKey,
 ) {
   const [result, setResult] = useState<SlotResult>(emptySlots);
+  const manageRef = manage?.reference ?? "";
+  const manageToken = manage?.token ?? "";
   const key =
-    serviceId && date ? `${serviceId}|${staffId}|${date}|${durationMin ?? ""}|${revision}` : "";
+    serviceId && date
+      ? `${serviceId}|${staffId}|${date}|${durationMin ?? ""}|${manageRef}|${revision}`
+      : "";
 
   useEffect(() => {
     if (!key || !serviceId || !date) return;
     const controller = new AbortController();
 
     fetchSlots(
-      { serviceId, staffId: staffId ?? undefined, date, durationMin },
+      {
+        serviceId,
+        staffId: staffId ?? undefined,
+        date,
+        durationMin,
+        manage: manageRef ? { reference: manageRef, token: manageToken } : undefined,
+      },
       controller.signal,
     )
       .then((response) => {
@@ -144,7 +164,7 @@ export function useSlots(
       });
 
     return () => controller.abort();
-  }, [key, serviceId, staffId, date, durationMin]);
+  }, [key, serviceId, staffId, date, durationMin, manageRef, manageToken]);
 
   const fresh = result.key === key;
   return {

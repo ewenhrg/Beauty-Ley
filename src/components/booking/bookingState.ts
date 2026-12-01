@@ -40,6 +40,8 @@ export type BookingState = {
   date: string | null;
   startAt: string | null;
   time: string | null;
+  /** Teammates free at the picked time: the largest group it can take. */
+  slotCapacity: number;
   partySize: number;
   details: CustomerDetails;
 };
@@ -63,6 +65,7 @@ export const initialState: BookingState = {
   date: null,
   startAt: null,
   time: null,
+  slotCapacity: 3,
   partySize: 1,
   details: emptyDetails,
 };
@@ -74,7 +77,7 @@ export type BookingAction =
   | { type: "addMore"; yes: boolean }
   | { type: "pickStaff"; staffId: string | null }
   | { type: "pickDate"; date: string }
-  | { type: "pickSlot"; startAt: string; time: string; date: string }
+  | { type: "pickSlot"; startAt: string; time: string; date: string; capacity: number }
   | { type: "pickPartySize"; partySize: number }
   | { type: "setDetails"; patch: Partial<CustomerDetails> }
   | { type: "goto"; step: StepId }
@@ -162,6 +165,9 @@ export function reducer(state: BookingState, action: BookingAction): BookingStat
         date: action.date,
         startAt: action.startAt,
         time: action.time,
+        slotCapacity: Math.min(3, Math.max(1, action.capacity)),
+        // A smaller slot than the group picked earlier: fall back to what fits.
+        partySize: Math.min(state.partySize, Math.max(1, action.capacity)),
         step: "party",
       };
     case "pickPartySize":
@@ -223,6 +229,7 @@ export function loadDraft(): BookingState | null {
       pendingServiceId:
         typeof parsed.pendingServiceId === "string" ? parsed.pendingServiceId : null,
       chooseStaff: Boolean(parsed.chooseStaff),
+      slotCapacity: Math.min(3, Math.max(1, Number(parsed.slotCapacity) || 3)),
       partySize: Math.min(3, Math.max(1, Number(parsed.partySize) || 1)),
       details: { ...emptyDetails, ...parsed.details, acceptTerms: false },
     };

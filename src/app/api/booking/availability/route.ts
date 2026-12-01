@@ -1,4 +1,5 @@
 import { getAvailabilityRange, findNextOpenDay } from "@/server/availability";
+import { movingGroup } from "@/server/booking";
 import { handler, jsonOk } from "@/server/http";
 import { asDateKey, asInteger, asString, ValidationError } from "@/server/validation";
 import { todayKey } from "@/lib/time";
@@ -17,7 +18,7 @@ export const GET = handler(async (request: Request) => {
   const durationMin = durationRaw
     ? asInteger(durationRaw, "durationMin", { min: 5, max: 600 })
     : undefined;
-  const options = { durationMin };
+  const options = { durationMin, ...(await movingGroup(params)) };
 
   const [range, nextOpen] = await Promise.all([
     getAvailabilityRange(serviceId, from, days, staffId, new Date(), options),

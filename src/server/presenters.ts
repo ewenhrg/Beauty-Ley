@@ -135,6 +135,8 @@ export function toAppointmentDto(input: {
   settings: SettingsRow;
   now?: Date;
   confirmationSent?: boolean;
+  /** Every appointment booked with this one (a group); defaults to itself. */
+  group?: AppointmentRow[];
 }): AppointmentDto {
   const {
     appointment,
@@ -144,10 +146,16 @@ export function toAppointmentDto(input: {
     settings,
     now = new Date(),
     confirmationSent = false,
+    group = [appointment],
   } = input;
+  // Same status as this one: live members, or the cancelled ones together.
+  const members = group.filter(
+    (row) => (row.status === "CANCELLED") === (appointment.status === "CANCELLED"),
+  );
+  const groupPrice = members.reduce((sum, row) => sum + row.price, 0) || appointment.price;
   const wall = instantToWall(new Date(appointment.start_at));
   const deadline = cancellationDeadline(appointment, settings.cancellation_window_hours);
-  const plan = planFor(appointment.price, settings);
+  const plan = planFor(groupPrice, settings);
 
   return {
     reference: appointment.reference,
@@ -156,7 +164,8 @@ export function toAppointmentDto(input: {
     date: wall.dateKey,
     time: minutesToLabel(wall.minutes),
     duration: appointment.duration_min,
-    price: appointment.price,
+    price: groupPrice,
+    partySize: Math.max(1, members.length),
     priceKind: service.price_kind,
     serviceName: service.name,
     staffName: staffDisplayName(staff),

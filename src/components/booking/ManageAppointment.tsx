@@ -214,9 +214,11 @@ export function ManageAppointment({
             <>
               <DateTimeStep
                 service={service}
-                staffId={appointment.staffId}
+                // A group needs several teammates at the new time, not this one.
+                staffId={appointment.partySize > 1 ? null : appointment.staffId}
                 staff={catalog?.staff ?? []}
                 durationMin={appointment.duration}
+                manage={{ reference: appointment.reference, token }}
                 date={date}
                 startAt={startAt}
                 revision={0}
