@@ -42,14 +42,16 @@ function summary(context: NotificationContext) {
 export function buildStaffAlert(kind: NotificationKind, context: NotificationContext) {
   const { appointment, customer, service, staff } = context;
   const whenLabel = when(appointment);
-  const client = `${customer.first_name} ${customer.last_name}`.trim();
+  // ntfy topics are readable by anyone who knows their name: first name and
+  // initial only, no phone. Full details stay behind the admin login.
+  const initial = customer.last_name.trim().charAt(0);
+  const client = `${customer.first_name}${initial ? ` ${initial}.` : ""}`.trim();
   const calendarUrl = `${getSiteUrl()}/admin/calendrier`;
   const details = [
     `Service: ${service.name}`,
     `With: ${staff.first_name}`,
     `When: ${whenLabel}`,
     `Client: ${client}`,
-    customer.phone ? `Phone: ${customer.phone}` : null,
     `Ref: ${appointment.reference}`,
     "",
     `Calendar: ${calendarUrl}`,

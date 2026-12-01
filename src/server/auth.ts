@@ -35,11 +35,19 @@ async function hmac(payload: string, secret: string) {
   return Buffer.from(signature).toString("base64url");
 }
 
-function secret() {
+/**
+ * Session signing key. Never falls back to a constant: a key written in the
+ * source would let anyone forge an admin cookie.
+ */
+function secret(): string | null {
   const explicit = process.env.ADMIN_SESSION_SECRET?.trim();
   if (explicit) return explicit;
   const password = process.env.ADMIN_PASSWORD?.trim();
-  return password ? `derived:${password}` : "beauty-ley-session";
+  return password ? `derived:${password}` : null;
+}
+
+export function hasSessionSecret() {
+  return secret() !== null;
 }
 
 export function isAdminConfigured() {
@@ -72,6 +80,7 @@ export function verifyPassword(password: string, stored: string) {
 
 export async function createSessionValue(userId: string) {
   const key = secret();
+  if (!key) throw new Error("ADMIN_SESSION_SECRET ou ADMIN_PASSWORD doit être configuré.");
   const expiry = String(Date.now() + SESSION_TTL_MS);
   const payload = `${userId}.${expiry}`;
   return `${payload}.${await hmac(payload, key)}`;
@@ -80,6 +89,7 @@ export async function createSessionValue(userId: string) {
 async function readSessionUserId(value: string | undefined): Promise<string | null> {
   if (!value) return null;
   const key = secret();
+  if (!key) return null;
   const parts = value.split(".");
   if (parts.length === 2) {
     const [expiry, signature] = parts;
@@ -148,7 +158,7 @@ export async function getAdminSession(): Promise<AdminSession | null> {
   const store = await cookies();
   const userId = await readSessionUserId(store.get(ADMIN_COOKIE)?.value);
   if (!userId) return null;
-  if (userId === OWNER_ID) return ownerSession();
+  if (userId === OWNER_ID) return isAdminConfigured() ? ownerSession() : null;
   const user = await getUser(userId);
   if (!user || !user.active) return null;
   return sessionFromUser(user);

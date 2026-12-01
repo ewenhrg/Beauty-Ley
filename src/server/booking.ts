@@ -59,11 +59,14 @@ export function manageUrl(appointment: Pick<AppointmentRow, "reference" | "manag
   return `${getSiteUrl()}/rendez-vous/${appointment.reference}?t=${appointment.manage_token}`;
 }
 
+async function isFree(staffId: string, startIso: string, endIso: string, ignoreId?: string) {
+  const clashes = await listOverlapping(startIso, endIso, staffId);
+  return !clashes.some((row) => row.id !== ignoreId);
+}
+
 /** Belt-and-braces overlap check run inside the write path. */
 async function assertFree(staffId: string, startIso: string, endIso: string, ignoreId?: string) {
-  const clashes = await listOverlapping(startIso, endIso, staffId);
-  const blocking = clashes.filter((row) => row.id !== ignoreId);
-  if (blocking.length) {
+  if (!(await isFree(staffId, startIso, endIso, ignoreId))) {
     throw new BookingError("SLOT_TAKEN", "Ce créneau vient d'être réservé.");
   }
 }
@@ -87,23 +90,21 @@ export async function createBooking(input: BookingInput) {
         : new BookingError("SLOT_TAKEN", "Ce créneau vient d'être réservé.");
     }
 
-    const { service, settings, staffIds, durationMin, ignoreBusy } = resolved;
+    const { service, settings, staffIds, durationMin } = resolved;
     const startAt = new Date(input.startAt).toISOString();
     const endAt = new Date(
       Date.parse(startAt) + (durationMin + service.buffer_min) * 60_000,
     ).toISOString();
 
-    const candidates = ignoreBusy ? staffIds : staffIds.slice(0, 1);
-    if (!ignoreBusy) {
-      await assertFree(candidates[0], startAt, endAt);
-    }
-
-    const customer = await upsertCustomer({
-      first_name: input.customer.firstName,
-      last_name: input.customer.lastName,
-      phone: input.customer.phone,
-      email: input.customer.email,
-    });
+    const customer = await upsertCustomer(
+      {
+        first_name: input.customer.firstName,
+        last_name: input.customer.lastName,
+        phone: input.customer.phone,
+        email: input.customer.email,
+      },
+      { trusted: source === "admin" },
+    );
 
     const chargedPrice =
       typeof input.price === "number" && Number.isFinite(input.price) && input.price > 0
@@ -114,9 +115,10 @@ export async function createBooking(input: BookingInput) {
       input.status ?? (settings.auto_confirm || source === "admin" ? "CONFIRMED" : "PENDING");
     const nowIso = new Date().toISOString();
 
-    // Online: try each free teammate so several clients can share one créneau.
-    let lastConflict: unknown = null;
-    for (const staffId of candidates) {
+    // "Peu importe": try each free teammate, so several clients can share one
+    // créneau and a race lost on one person falls through to the next.
+    for (const staffId of staffIds) {
+      if (!(await isFree(staffId, startAt, endAt))) continue;
       const row: AppointmentRow = {
         id: newId("apt"),
         reference: newReference(),
@@ -145,20 +147,11 @@ export async function createBooking(input: BookingInput) {
         const appointment = await insertAppointment(row);
         return { appointment, customer };
       } catch (error) {
-        if (error instanceof SupabaseError && error.isConflict && ignoreBusy) {
-          lastConflict = error;
-          continue;
-        }
-        if (error instanceof SupabaseError && error.isConflict) {
-          throw new BookingError("SLOT_TAKEN", "Ce créneau vient d'être réservé.");
-        }
+        if (error instanceof SupabaseError && error.isConflict) continue;
         throw error;
       }
     }
 
-    if (lastConflict) {
-      throw new BookingError("SLOT_TAKEN", "Ce créneau vient d'être réservé.");
-    }
     throw new BookingError("SLOT_TAKEN", "Ce créneau vient d'être réservé.");
   });
 }
@@ -258,31 +251,62 @@ export async function rescheduleBooking(options: {
   if (appointment.status === "CANCELLED") {
     throw new BookingError("ALREADY_CANCELLED", "Ce rendez-vous est annulé.");
   }
+  if (by === "customer") {
+    // Same online deadline as cancelling: past it, only the studio can move it.
+    const settings = await getSettings();
+    if (new Date() > cancellationDeadline(appointment, settings.cancellation_window_hours)) {
+      throw new BookingError(
+        "TOO_LATE",
+        `Le délai de modification en ligne (${settings.cancellation_window_hours} h avant) est dépassé. Contactez le studio.`,
+      );
+    }
+  }
   const store = getStore();
 
   return store.transaction(async () => {
-    const resolved = await resolveSlot(appointment.service_id, startAt, staffId);
+    // Keep the booked length: a cart or extras run longer than the main service.
+    const resolved = await resolveSlot(
+      appointment.service_id,
+      startAt,
+      // The manage page shows this person's slots: stay with them unless told otherwise.
+      staffId ?? appointment.staff_id,
+      new Date(),
+      "internal",
+      appointment.duration_min,
+    );
     if (!resolved.ok) {
       throw resolved.reason === "service"
         ? new BookingError("SERVICE_UNAVAILABLE", "Cette prestation n'est plus disponible.")
         : new BookingError("SLOT_TAKEN", "Ce créneau vient d'être réservé.");
     }
 
-    const { service } = resolved;
     const nextStart = new Date(startAt).toISOString();
     const nextEnd = new Date(
-      Date.parse(nextStart) + (service.duration_min + service.buffer_min) * 60_000,
+      Date.parse(nextStart) + (appointment.duration_min + appointment.buffer_min) * 60_000,
     ).toISOString();
 
-    await assertFree(resolved.staffId, nextStart, nextEnd, appointment.id);
+    let nextStaffId: string | null = null;
+    for (const candidate of resolved.staffIds) {
+      if (await isFree(candidate, nextStart, nextEnd, appointment.id)) {
+        nextStaffId = candidate;
+        break;
+      }
+    }
+    if (!nextStaffId) throw new BookingError("SLOT_TAKEN", "Ce créneau vient d'être réservé.");
 
-    const updated = await updateAppointment(appointment.id, {
-      staff_id: resolved.staffId,
-      start_at: nextStart,
-      end_at: nextEnd,
-      duration_min: service.duration_min,
-      buffer_min: service.buffer_min,
-    });
+    let updated: AppointmentRow | null;
+    try {
+      updated = await updateAppointment(appointment.id, {
+        staff_id: nextStaffId,
+        start_at: nextStart,
+        end_at: nextEnd,
+      });
+    } catch (error) {
+      if (error instanceof SupabaseError && error.isConflict) {
+        throw new BookingError("SLOT_TAKEN", "Ce créneau vient d'être réservé.");
+      }
+      throw error;
+    }
     if (!updated) throw new BookingError("NOT_FOUND", "Rendez-vous introuvable.");
     if (by === "customer" || by === "salon") await sendAppointmentEmail("reschedule", updated);
     return updated;
