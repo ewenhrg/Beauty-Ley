@@ -112,6 +112,51 @@ export async function deleteCustomer(id: string) {
   await getStore().remove("customers", id);
 }
 
+/** Other records that look like the same person: same phone number or same email. */
+export async function findDuplicates(customer: CustomerRow) {
+  const phone = normalisePhone(customer.phone);
+  const email = customer.email?.trim().toLowerCase() || null;
+  const customers = await listCustomers();
+  return customers.filter(
+    (row) =>
+      row.id !== customer.id &&
+      ((phone && normalisePhone(row.phone) === phone) ||
+        (email !== null && row.email?.trim().toLowerCase() === email)),
+  );
+}
+
+/**
+ * Folds `dropId` into `keepId`: its appointments move over, a missing email
+ * and the internal notes are carried across, then the duplicate is deleted.
+ * The kept record's name and phone never change. Returns how many
+ * appointments moved, or null when either record is missing.
+ */
+export async function mergeCustomers(keepId: string, dropId: string) {
+  if (keepId === dropId) return null;
+  const store = getStore();
+  const [keep, drop] = await Promise.all([getCustomer(keepId), getCustomer(dropId)]);
+  if (!keep || !drop) return null;
+
+  return store.transaction(async () => {
+    // Appointments first: if a later step fails, no booking is left orphaned.
+    const appointments = await store.select("appointments", { eq: { customer_id: drop.id } });
+    for (const row of appointments) {
+      await store.update("appointments", row.id, { customer_id: keep.id });
+    }
+
+    const notes = [keep.notes?.trim(), drop.notes?.trim()]
+      .filter((note, index, all): note is string => Boolean(note) && all.indexOf(note) === index)
+      .join("\n\n");
+    await store.update("customers", keep.id, {
+      email: keep.email ?? drop.email,
+      notes: notes || null,
+      updated_at: new Date().toISOString(),
+    });
+    await store.remove("customers", drop.id);
+    return appointments.length;
+  });
+}
+
 export async function searchCustomers(query: string) {
   const needle = query.trim().toLowerCase();
   if (!needle) return [];
