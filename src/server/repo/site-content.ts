@@ -3,10 +3,12 @@ import { getStore, getStoreStatus } from "../db";
 import { newId } from "../ids";
 import {
   DEFAULT_GALLERY,
+  DEFAULT_REVIEWS,
   DEFAULT_SITE_CONTENT,
   isImageSlot,
   resolveSiteContent,
   type ImageOverrides,
+  type ReviewsContent,
   type SalonOverrides,
   type SiteContent,
   type SiteGalleryItem,
@@ -15,6 +17,7 @@ import {
 const IMAGES_KEY = "images";
 const GALLERY_KEY = "gallery";
 const SALON_KEY = "salon";
+const REVIEWS_KEY = "reviews";
 const MIGRATION_HINT =
   "La table du contenu du site n'existe pas encore. Exécutez supabase/migrations/20261204_site_content.sql dans Supabase.";
 
@@ -48,12 +51,18 @@ async function writeValue(key: string, value: unknown) {
 export const getSiteContent = cache(async (): Promise<SiteContent> => {
   if (!getStoreStatus().ready) return DEFAULT_SITE_CONTENT;
   try {
-    const [overrides, gallery, salon] = await Promise.all([
+    const [overrides, gallery, salon, reviews] = await Promise.all([
       readValue<ImageOverrides>(IMAGES_KEY),
       readValue<SiteGalleryItem[]>(GALLERY_KEY),
       readValue<SalonOverrides>(SALON_KEY),
+      readValue<ReviewsContent>(REVIEWS_KEY),
     ]);
-    return resolveSiteContent(overrides ?? {}, Array.isArray(gallery) ? gallery : null, salon ?? {});
+    return resolveSiteContent(
+      overrides ?? {},
+      Array.isArray(gallery) ? gallery : null,
+      salon ?? {},
+      reviews && Array.isArray(reviews.reviews) ? reviews : null,
+    );
   } catch (error) {
     console.error("[site-content]", error);
     return DEFAULT_SITE_CONTENT;
@@ -129,4 +138,30 @@ export async function getSalonOverrides(): Promise<SalonOverrides> {
 /** Replaces the saved salon details; an empty object brings back the originals. */
 export async function saveSalonOverrides(overrides: SalonOverrides) {
   await writeValue(SALON_KEY, overrides);
+}
+
+export async function getReviews(): Promise<ReviewsContent> {
+  const stored = await readValue<ReviewsContent>(REVIEWS_KEY);
+  return stored && Array.isArray(stored.reviews) ? stored : DEFAULT_REVIEWS;
+}
+
+export async function saveReviewsSummary(rating: number, count: number | null) {
+  const current = await getReviews();
+  await writeValue(REVIEWS_KEY, { ...current, rating, count });
+}
+
+export async function addReview(review: Omit<ReviewsContent["reviews"][number], "id">) {
+  const current = await getReviews();
+  await writeValue(REVIEWS_KEY, {
+    ...current,
+    reviews: [{ ...review, id: newId("rev") }, ...current.reviews],
+  });
+}
+
+export async function removeReview(id: string) {
+  const current = await getReviews();
+  const reviews = current.reviews.filter((review) => review.id !== id);
+  if (reviews.length === current.reviews.length) return false;
+  await writeValue(REVIEWS_KEY, { ...current, reviews });
+  return true;
 }

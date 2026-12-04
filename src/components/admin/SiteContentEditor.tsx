@@ -9,8 +9,11 @@ import {
   resetSiteImageAction,
   saveSiteImageAction,
   updateGalleryPhotoAction,
+  addReviewAction,
+  removeReviewAction,
+  saveReviewsSummaryAction,
 } from "@/app/admin/actions";
-import type { SiteGalleryItem } from "@/lib/site-content";
+import type { ReviewsContent, SiteGalleryItem } from "@/lib/site-content";
 import { ActionForm, LabelledField, SubmitButton, adminInput } from "./ui";
 
 export type ImageSlotView = {
@@ -236,6 +239,74 @@ export function GalleryManager({ items }: { items: SiteGalleryItem[] }) {
           Remettre la galerie d&apos;origine
         </SubmitButton>
       </ActionForm>
+    </div>
+  );
+}
+
+/** Google rating badge and reviews copied word for word from the Google profile. */
+export function ReviewsEditor({ content }: { content: ReviewsContent }) {
+  return (
+    <div className="space-y-6">
+      <ActionForm action={saveReviewsSummaryAction} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+        <LabelledField label="Note Google (ex. 4.7)">
+          <input name="rating" type="number" min={1} max={5} step={0.1} defaultValue={content.rating} required className={adminInput} />
+        </LabelledField>
+        <LabelledField label="Nombre d'avis (laisser vide pour le masquer)">
+          <input name="count" type="number" min={1} defaultValue={content.count ?? ""} className={adminInput} />
+        </LabelledField>
+        <SubmitButton>Enregistrer la note</SubmitButton>
+      </ActionForm>
+
+      <ActionForm
+        action={addReviewAction}
+        resetOnSuccess
+        className="grid gap-3 rounded-[1.25rem] border border-dashed border-terracotta/40 bg-blush/15 p-4 sm:grid-cols-[1fr_120px]"
+      >
+        <p className="text-xs leading-relaxed text-ink-soft sm:col-span-2">
+          Copiez les avis mot pour mot depuis la fiche Google (prénom + initiale, étoiles, texte).
+          N&apos;écrivez ni ne modifiez jamais un avis vous-même.
+        </p>
+        <LabelledField label="Auteur (ex. Sara M.)">
+          <input name="author" required maxLength={60} className={adminInput} />
+        </LabelledField>
+        <LabelledField label="Étoiles">
+          <select name="rating" defaultValue="5" className={adminInput}>
+            {[5, 4, 3, 2, 1].map((value) => (
+              <option key={value} value={value}>
+                {"★".repeat(value)}
+              </option>
+            ))}
+          </select>
+        </LabelledField>
+        <LabelledField label="Texte de l'avis" className="sm:col-span-2">
+          <textarea name="text" required maxLength={800} rows={3} className={`${adminInput} resize-y`} />
+        </LabelledField>
+        <SubmitButton className="sm:col-span-2">Ajouter l&apos;avis</SubmitButton>
+      </ActionForm>
+
+      {content.reviews.length ? (
+        <ul className="grid gap-3 sm:grid-cols-2">
+          {content.reviews.map((review) => (
+            <li key={review.id} className="rounded-[1.25rem] border border-line bg-white/70 p-4">
+              <p className="text-sm text-gold-deep">{"★".repeat(review.rating)}</p>
+              <p className="mt-2 line-clamp-4 text-sm leading-relaxed text-ink">“{review.text}”</p>
+              <div className="mt-3 flex items-center justify-between gap-3">
+                <span className="text-[10px] tracking-[0.16em] text-ink-soft uppercase">{review.author}</span>
+                <ActionForm action={removeReviewAction}>
+                  <input type="hidden" name="id" value={review.id} />
+                  <SubmitButton variant="danger" confirm="Retirer cet avis du site ?">
+                    Retirer
+                  </SubmitButton>
+                </ActionForm>
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-sm text-ink-soft">
+          Aucun avis affiché pour l&apos;instant : seule la note apparaît sur l&apos;accueil.
+        </p>
+      )}
     </div>
   );
 }

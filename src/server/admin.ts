@@ -151,6 +151,58 @@ export async function dashboardStats(now = new Date(), staffId?: string): Promis
   };
 }
 
+export type RecentStats = {
+  days: number;
+  /** Bookings that were not cancelled, over the period. */
+  bookings: number;
+  revenue: number;
+  cancelled: number;
+  /** Share of bookings cancelled, in percent. */
+  cancelRate: number;
+  /** Share of bookings made online by clients, in percent. */
+  onlineShare: number;
+  newCustomers: number;
+  topServices: Array<{ name: string; count: number }>;
+  perStaff: Array<{ name: string; count: number }>;
+};
+
+/** Activity over the last `days` days (up to and including today). */
+export async function recentStats(now = new Date(), staffId?: string, days = 30): Promise<RecentStats> {
+  const today = todayKey(now);
+  const from = addDays(today, -(days - 1));
+  const [entries, customers] = await Promise.all([
+    loadAgenda(from, addDays(today, 1), staffId ? { staffId } : {}),
+    listCustomers(),
+  ]);
+
+  const live = entries.filter((entry) => entry.appointment.status !== "CANCELLED");
+  const cancelled = entries.length - live.length;
+  const tally = (names: Array<string | undefined>) => {
+    const counts = new Map<string, number>();
+    for (const name of names) if (name) counts.set(name, (counts.get(name) ?? 0) + 1);
+    return [...counts.entries()]
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count);
+  };
+  const since = wallToInstant(from, 0).getTime();
+
+  return {
+    days,
+    bookings: live.length,
+    revenue: live.reduce((total, entry) => total + entry.appointment.price, 0),
+    cancelled,
+    cancelRate: entries.length ? Math.round((cancelled / entries.length) * 100) : 0,
+    onlineShare: live.length
+      ? Math.round((live.filter((entry) => entry.appointment.source === "online").length / live.length) * 100)
+      : 0,
+    newCustomers: staffId
+      ? 0
+      : customers.filter((customer) => Date.parse(customer.created_at) >= since).length,
+    topServices: tally(live.map((entry) => entry.service?.name)).slice(0, 5),
+    perStaff: tally(live.map((entry) => entry.staff?.first_name)),
+  };
+}
+
 export type CustomerSummary = {
   customer: CustomerRow;
   appointmentCount: number;

@@ -1,6 +1,7 @@
 import { gallery as defaultGallery, type GalleryItem } from "@/data/gallery";
 import { categories } from "@/data/services";
 import { salon as shippedSalon } from "@/data/salon";
+import { googleRating, googleReviews, type GoogleReview } from "@/data/reviews";
 
 /**
  * Site content the team edits from /admin/site instead of in the code.
@@ -168,10 +169,27 @@ export function whatsappLink(salon: SalonData, text?: string) {
   return `${base}?text=${encodeURIComponent(text.trim())}`;
 }
 
+export type SiteReview = GoogleReview & { id: string };
+
+/** Google rating badge and the reviews copied from the Google profile. */
+export type ReviewsContent = {
+  rating: number;
+  /** Total number of Google reviews; null hides the "based on N reviews" line. */
+  count: number | null;
+  reviews: SiteReview[];
+};
+
+export const DEFAULT_REVIEWS: ReviewsContent = {
+  rating: googleRating.rating,
+  count: googleRating.count,
+  reviews: googleReviews.map((review, index) => ({ ...review, id: `default-${index}` })),
+};
+
 export type SiteContent = {
   images: SiteImages;
   gallery: SiteGalleryItem[];
   salon: SalonData;
+  reviews: ReviewsContent;
 };
 
 /** Stored overrides: slot id (or `category:<id>`) to image URL. */
@@ -196,6 +214,7 @@ export function resolveSiteContent(
   overrides: ImageOverrides = {},
   gallery: SiteGalleryItem[] | null = null,
   salon: SalonOverrides = {},
+  reviews: ReviewsContent | null = null,
 ): SiteContent {
   const pick = (key: string, fallback: string) => overrides[key]?.trim() || fallback;
   const images = Object.fromEntries(
@@ -210,6 +229,7 @@ export function resolveSiteContent(
     },
     gallery: gallery ?? DEFAULT_GALLERY,
     salon: resolveSalon(salon),
+    reviews: reviews ?? DEFAULT_REVIEWS,
   };
 }
 

@@ -9,11 +9,15 @@ import {
   moveGalleryItem,
   removeGalleryItem,
   resetGallery,
+  addReview,
+  getReviews,
+  removeReview,
+  saveReviewsSummary,
   saveSalonOverrides,
   setImageOverride,
   updateGalleryItem,
 } from "@/server/repo/site-content";
-import { DEFAULT_GALLERY, DEFAULT_SALON, PAGE_IMAGE_SLOTS, resolveSalon, whatsappLink } from "@/lib/site-content";
+import { DEFAULT_GALLERY, DEFAULT_REVIEWS, DEFAULT_SALON, PAGE_IMAGE_SLOTS, resolveSalon, whatsappLink } from "@/lib/site-content";
 
 beforeEach(async () => {
   await ensureSeeded();
@@ -109,5 +113,21 @@ describe("salon details", () => {
     await saveSalonOverrides({});
     salon = (await getSiteContent()).salon;
     expect(salon).toEqual(DEFAULT_SALON);
+  });
+});
+
+describe("google reviews", () => {
+  it("starts from the shipped rating and saves a new one", async () => {
+    expect(await getReviews()).toEqual(DEFAULT_REVIEWS);
+    await saveReviewsSummary(4.9, 120);
+    expect((await getSiteContent()).reviews).toMatchObject({ rating: 4.9, count: 120 });
+  });
+
+  it("adds a review on top and removes it", async () => {
+    await addReview({ author: "Sara M.", rating: 5, text: "Super accueil" });
+    const [first] = (await getReviews()).reviews;
+    expect(first).toMatchObject({ author: "Sara M.", rating: 5 });
+    expect(await removeReview(first.id)).toBe(true);
+    expect((await getReviews()).reviews).toHaveLength(DEFAULT_REVIEWS.reviews.length);
   });
 });

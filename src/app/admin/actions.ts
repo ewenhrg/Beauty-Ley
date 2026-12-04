@@ -86,6 +86,9 @@ import {
   moveGalleryItem,
   removeGalleryItem,
   resetGallery,
+  addReview,
+  removeReview,
+  saveReviewsSummary,
   saveSalonOverrides,
   setImageOverride,
   updateGalleryItem,
@@ -103,6 +106,7 @@ import { availablePaymentModes } from "@/server/payments";
 import { SupabaseError } from "@/server/db";
 import {
   asEnum,
+  asNumber,
   asInteger,
   asOptionalEmail,
   asOptionalString,
@@ -1133,5 +1137,51 @@ export async function resetSalonInfoAction(
   return run(async () => {
     await saveSalonOverrides({});
     return "Informations d'origine remises.";
+  }, SITE_PATHS);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Google reviews                                                              */
+/* -------------------------------------------------------------------------- */
+
+export async function saveReviewsSummaryAction(
+  _state: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  await guard("site");
+  return run(async () => {
+    const rating = Math.round(asNumber(formData.get("rating"), "rating", { min: 1, max: 5 }) * 10) / 10;
+    const rawCount = String(formData.get("count") ?? "").trim();
+    const count = rawCount ? asInteger(rawCount, "count", { min: 1, max: 100000 }) : null;
+    await saveReviewsSummary(rating, count);
+    return "Note Google enregistrée.";
+  }, SITE_PATHS);
+}
+
+export async function addReviewAction(
+  _state: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  await guard("site");
+  return run(async () => {
+    const rating = asInteger(formData.get("rating"), "rating", { min: 1, max: 5 }) as 1 | 2 | 3 | 4 | 5;
+    await addReview({
+      author: asString(formData.get("author"), "author", { max: 60 }),
+      rating,
+      text: asString(formData.get("text"), "text", { max: 800 }),
+    });
+    return "Avis ajouté.";
+  }, SITE_PATHS);
+}
+
+export async function removeReviewAction(
+  _state: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  await guard("site");
+  return run(async () => {
+    const removed = await removeReview(asString(formData.get("id"), "id", { max: 80 }));
+    if (!removed) throw new ValidationError("Avis introuvable.");
+    return "Avis retiré.";
   }, SITE_PATHS);
 }

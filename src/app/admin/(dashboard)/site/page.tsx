@@ -1,9 +1,16 @@
 import { Card } from "@/components/admin/ui";
-import { GalleryManager, ImageSlotCard, type ImageSlotView } from "@/components/admin/SiteContentEditor";
+import { GalleryManager, ImageSlotCard, ReviewsEditor, type ImageSlotView } from "@/components/admin/SiteContentEditor";
 import { requirePage } from "@/server/access";
-import { getGallery, getImageOverrides, getSalonOverrides } from "@/server/repo/site-content";
+import { getGallery, getImageOverrides, getReviews, getSalonOverrides } from "@/server/repo/site-content";
 import { SalonInfoForm } from "@/components/admin/SalonInfoForm";
-import { CATEGORY_IMAGE_SLOTS, PAGE_IMAGE_SLOTS, resolveSalon, type SalonOverrides } from "@/lib/site-content";
+import {
+  CATEGORY_IMAGE_SLOTS,
+  DEFAULT_REVIEWS,
+  PAGE_IMAGE_SLOTS,
+  resolveSalon,
+  type ReviewsContent,
+  type SalonOverrides,
+} from "@/lib/site-content";
 
 export const dynamic = "force-dynamic";
 
@@ -13,12 +20,14 @@ export default async function AdminSitePage() {
   let overrides: Record<string, string> = {};
   let gallery: Awaited<ReturnType<typeof getGallery>> = [];
   let salonOverrides: SalonOverrides = {};
+  let reviews: ReviewsContent = DEFAULT_REVIEWS;
   let problem: string | null = null;
   try {
-    [overrides, gallery, salonOverrides] = await Promise.all([
+    [overrides, gallery, salonOverrides, reviews] = await Promise.all([
       getImageOverrides(),
       getGallery(),
       getSalonOverrides(),
+      getReviews(),
     ]);
   } catch (error) {
     problem = error instanceof Error ? error.message : "Contenu du site indisponible.";
@@ -94,6 +103,13 @@ export default async function AdminSitePage() {
               flèches pour changer l&apos;ordre.
             </p>
             <GalleryManager items={gallery} />
+          </Card>
+
+          <Card title="Avis Google">
+            <p className="-mt-2 mb-5 text-sm text-ink-soft">
+              La note et les avis affichés sur la page d&apos;accueil.
+            </p>
+            <ReviewsEditor content={reviews} />
           </Card>
         </div>
       )}
