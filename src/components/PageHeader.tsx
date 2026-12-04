@@ -10,14 +10,23 @@ export async function PageHeader({
   eyebrow,
   title,
   children,
+  compact = false,
 }: {
   eyebrow: string;
   title: string;
   children?: ReactNode;
+  /** Short band (booking page): on phones the content starts right away. */
+  compact?: boolean;
 }) {
   const { images } = await getSiteContent();
   return (
-    <header className="relative overflow-hidden pt-[calc(7.25rem+env(safe-area-inset-top)+var(--promo-banner-h,0px))] pb-14 sm:pt-[calc(9rem+var(--promo-banner-h,0px))] sm:pb-24">
+    <header
+      className={`relative overflow-hidden ${
+        compact
+          ? "pt-[calc(5.75rem+env(safe-area-inset-top)+var(--promo-banner-h,0px))] pb-6 sm:pt-[calc(8rem+var(--promo-banner-h,0px))] sm:pb-12"
+          : "pt-[calc(7.25rem+env(safe-area-inset-top)+var(--promo-banner-h,0px))] pb-14 sm:pt-[calc(9rem+var(--promo-banner-h,0px))] sm:pb-24"
+      }`}
+    >
       <Image
         src={images.pageHeader}
         alt=""
@@ -45,7 +54,7 @@ export async function PageHeader({
           </span>
         </h1>
         {children ? (
-          <div className="reveal mt-5 max-w-xl text-cream/85" style={{ "--delay": "160ms" } as CSSProperties}>
+          <div className={`reveal mt-5 max-w-xl text-cream/85 ${compact ? "hidden sm:block" : ""}`} style={{ "--delay": "160ms" } as CSSProperties}>
             {children}
           </div>
         ) : null}
