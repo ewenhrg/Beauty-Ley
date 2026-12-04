@@ -92,7 +92,7 @@ export function WhatsAppServiceBooking() {
       </div>
 
       {searching ? null : (
-        <div className="no-scrollbar -mx-5 mt-5 flex gap-2 overflow-x-auto px-5 pb-1 sm:mx-0 sm:px-0">
+        <div className="mt-5 flex flex-wrap gap-2">
           {categories.map((category) => {
             const active = category.id === categoryId;
             return (
