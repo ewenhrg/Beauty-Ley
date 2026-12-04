@@ -148,6 +148,16 @@ export function BookingFlow({
     };
   }, [catalog]);
 
+  // Every category the salon offers, for "add another service" (WhatsApp ones open the chat).
+  const fullCatalog = useMemo(() => {
+    if (!catalog) return null;
+    const categoryIds = new Set(catalog.services.map((item) => item.categoryId));
+    return {
+      ...catalog,
+      categories: catalog.categories.filter((category) => categoryIds.has(category.id)),
+    };
+  }, [catalog]);
+
   const cartItems = useMemo(() => {
     if (!state.pendingServiceId) return state.items;
     return [
@@ -169,10 +179,15 @@ export function BookingFlow({
     return cartTotals(state.items, onlineCatalog.services, state.partySize);
   }, [onlineCatalog, state.items, state.partySize]);
 
-  const previewLabels = useMemo(() => {
-    if (!onlineCatalog) return [] as string[];
-    return cartTotals(cartItems, onlineCatalog.services, 1).labels;
-  }, [cartItems, onlineCatalog]);
+  const preview = useMemo(
+    () => (onlineCatalog ? cartTotals(cartItems, onlineCatalog.services, 1) : null),
+    [cartItems, onlineCatalog],
+  );
+  const previewLabels = useMemo(() => preview?.labels ?? [], [preview]);
+  const previewTotal =
+    preview && preview.totalPrice > 0
+      ? priceLabel(preview.totalPrice, preview.priceKind, t("price.from"))
+      : null;
 
   const primaryId = useMemo(() => {
     if (!onlineCatalog) return null;
@@ -370,6 +385,23 @@ export function BookingFlow({
         reachable={reachableSteps(state)}
       />
 
+      {/* Mini recap: what is being booked stays in view at every step. */}
+      {previewLabels.length > 0 ? (
+        <div className="mt-5 flex items-center gap-3 rounded-2xl border border-line bg-blush/25 px-4 py-3">
+          <span className="min-w-0 flex-1">
+            <span className="block text-[10px] tracking-[0.18em] text-ink-soft uppercase">
+              {t("booking.summary.service")}
+            </span>
+            <span className="mt-0.5 block text-sm leading-snug font-medium text-ink">
+              {previewLabels.join(" + ")}
+            </span>
+          </span>
+          {previewTotal ? (
+            <span className="font-display shrink-0 text-lg text-terracotta">{previewTotal}</span>
+          ) : null}
+        </div>
+      ) : null}
+
       {submitError ? (
         <div className="mt-6">
           <Notice tone="error">{submitError}</Notice>
@@ -382,7 +414,7 @@ export function BookingFlow({
       >
         {showServiceStep ? (
           <ServiceStep
-            catalog={onlineCatalog}
+            catalog={fullCatalog ?? onlineCatalog}
             selectedId={state.pendingServiceId}
             excludeIds={state.items.map((item) => item.serviceId)}
             onSelect={(picked) => {
@@ -545,6 +577,8 @@ export function BookingFlow({
         ) : null}
       </div>
 
+      {/* Hidden when it would be empty: on the first screen the cards move on by themselves. */}
+      {previousStep || !HINT_STEPS.includes(state.step) ? (
       <div className="sticky bottom-0 z-20 -mx-5 mt-10 border-t border-line bg-cream/95 px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md sm:mx-0 sm:rounded-b-[2rem] sm:px-8 sm:py-4">
         <div className="flex items-center justify-between gap-3">
           {previousStep ? (
@@ -567,13 +601,8 @@ export function BookingFlow({
             state.step === "options" ||
             state.step === "addMore" ||
             state.step === "party" ? (
-            <span className="text-[11px] tracking-[0.18em] text-ink-soft uppercase">
-              {state.step === "service"
-                ? t("booking.selectService")
-                : state.step === "party"
-                  ? t("booking.selectParty")
-                  : t("booking.selectOption")}
-            </span>
+            // Picking a card moves on by itself: no "select a service" hint.
+            <span />
           ) : (
             <ActionButton
               onClick={() => {
@@ -593,9 +622,12 @@ export function BookingFlow({
           )}
         </div>
       </div>
+      ) : null}
     </div>
   );
 }
+
+const HINT_STEPS: StepId[] = ["service", "options", "addMore", "party"];
 
 /** Steps shown in the progress bar: option and add-more screens belong to "service". */
 function progressSteps(chooseStaff: boolean, hideServiceStep: boolean) {

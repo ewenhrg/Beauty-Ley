@@ -31,15 +31,15 @@ export function GalleryPreview() {
           </LocalizedLink>
         </div>
 
-        {/* Two small columns on phones (and six photos) to keep the page short. */}
-        <ul className="mt-8 columns-2 gap-2.5 sm:mt-12 sm:gap-4 lg:columns-3">
+        {/* Same-size tiles, two per row on phones (six photos) to keep the page short. */}
+        <ul className="mt-8 grid grid-cols-2 gap-2.5 sm:mt-12 sm:gap-4 lg:grid-cols-3">
           {preview.map((item, index) => (
-            <Reveal as="li" key={item.id} delay={index * 70} className={`mb-2.5 break-inside-avoid sm:mb-4 ${index >= 6 ? "hidden sm:block" : ""}`}>
+            <Reveal as="li" key={item.id} delay={index * 70} className={index >= 6 ? "hidden sm:block" : undefined}>
               <Photo
                 src={item.src}
                 alt={item.alt}
                 sizes="(min-width: 1024px) 400px, 50vw"
-                className="h-auto w-full rounded-xl sm:rounded-[1.5rem]"
+                className="aspect-[4/5] w-full rounded-xl object-cover sm:rounded-[1.5rem]"
               />
             </Reveal>
           ))}

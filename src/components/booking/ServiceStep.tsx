@@ -6,7 +6,7 @@ import { priceLabel } from "@/lib/booking-types";
 import { formatDuration } from "@/lib/time";
 import { Eyebrow, StepLead, StepTitle, inputClass } from "./ui";
 import { useT } from "@/i18n/I18nProvider";
-import { categoryKey } from "@/i18n/keys";
+import { useWhatsappBookingUrl } from "../SiteContentProvider";
 
 function normalise(value: string) {
   return value
@@ -45,12 +45,10 @@ export function ServiceStep({
     return base.filter((service) => !excluded.has(service.id));
   }, [catalog.services, categoryId, excluded, query, searching]);
 
-  const categoryName = (id: string) => {
-    const category = catalog.categories.find((item) => item.id === id);
-    if (!category) return "";
-    const key = categoryKey(category.slug);
-    return key ? t(key) : category.name;
-  };
+  // The name the salon gave the category in the admin (several share one generic label).
+  const categoryName = (id: string) =>
+    catalog.categories.find((item) => item.id === id)?.name ?? "";
+  const whatsappBookingUrl = useWhatsappBookingUrl();
 
   return (
     <div>
@@ -103,10 +101,15 @@ export function ServiceStep({
           const selected = service.id === selectedId;
           return (
             <li key={service.id} className="pop-in" style={{ "--delay": `${Math.min(index, 8) * 35}ms` } as React.CSSProperties}>
-              <button
-                type="button"
+              {/* Services booked over WhatsApp still show up, as a link that opens the chat. */}
+              <ServiceCard
+                href={
+                  service.bookingChannel === "online"
+                    ? null
+                    : whatsappBookingUrl(t("booking.whatsapp.forService", { service: service.name }))
+                }
                 onClick={() => onSelect(service)}
-                data-selected={selected}
+                selected={selected}
                 className={`pick-card flex w-full items-center gap-4 rounded-2xl border px-4 py-4 text-left sm:px-5 ${
                   selected
                     ? "border-terracotta bg-blush/40"
@@ -138,8 +141,13 @@ export function ServiceStep({
                   <span className="font-display block text-lg text-terracotta">
                     {priceLabel(service.price, service.priceKind, t("price.from"))}
                   </span>
+                  {service.bookingChannel === "online" ? null : (
+                    <span className="mt-1 block text-[10px] tracking-[0.14em] text-ink-soft uppercase">
+                      {t("booking.channel.whatsapp")}
+                    </span>
+                  )}
                 </span>
-              </button>
+              </ServiceCard>
             </li>
           );
         })}
@@ -151,6 +159,33 @@ export function ServiceStep({
         </p>
       ) : null}
     </div>
+  );
+}
+
+function ServiceCard({
+  href,
+  onClick,
+  selected,
+  className,
+  children,
+}: {
+  href: string | null;
+  onClick: () => void;
+  selected: boolean;
+  className: string;
+  children: React.ReactNode;
+}) {
+  if (href) {
+    return (
+      <a href={href} target="_blank" rel="noreferrer" className={className}>
+        {children}
+      </a>
+    );
+  }
+  return (
+    <button type="button" onClick={onClick} data-selected={selected} className={className}>
+      {children}
+    </button>
   );
 }
 

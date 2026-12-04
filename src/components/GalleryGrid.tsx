@@ -46,10 +46,10 @@ export function GalleryGrid({ items: given, limit }: { items?: GalleryItem[]; li
         ))}
       </div>
 
-      {/* Two small columns on phones: half the scroll of one full-width column. */}
-      <ul className="mt-6 columns-2 gap-2 sm:mt-8 sm:gap-3 lg:columns-3">
+      {/* Same-size tiles (photos cropped to 4:5), two per row on phones; the lightbox shows them whole. */}
+      <ul className="mt-6 grid grid-cols-2 gap-2 sm:mt-8 sm:gap-3 lg:grid-cols-3">
         {visible.map((item, index) => (
-          <Reveal as="li" key={`${item.src}-${index}`} delay={(index % 6) * 70} className="mb-2 break-inside-avoid sm:mb-3">
+          <Reveal as="li" key={`${item.src}-${index}`} delay={(index % 6) * 70} >
             <button
               type="button"
               onClick={() => setActive(index)}
@@ -59,7 +59,7 @@ export function GalleryGrid({ items: given, limit }: { items?: GalleryItem[]; li
                 src={item.src}
                 alt={item.alt}
                 sizes="(min-width: 1024px) 400px, 50vw"
-                className="h-auto w-full"
+                className="aspect-[4/5] w-full object-cover"
               />
             </button>
           </Reveal>

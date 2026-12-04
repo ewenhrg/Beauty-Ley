@@ -12,6 +12,9 @@ import { BookingFlow } from "./BookingFlow";
 import { Photo } from "../Photo";
 import { Notice, Skeleton } from "./ui";
 
+const CTA_CLASS =
+  "inline-flex min-h-12 w-full items-center justify-center rounded-full bg-terracotta px-6 text-[11px] font-medium tracking-[0.22em] text-cream uppercase shadow-soft transition-all duration-300 hover:bg-rose hover:shadow-glow";
+
 function normalise(value: string) {
   return value
     .normalize("NFD")
@@ -54,6 +57,11 @@ export function HybridReservation() {
       });
     return () => controller.abort();
   }, [t, preselect]);
+
+  // Opening the calendar (or going back) starts at the top, not where the list was scrolled.
+  useEffect(() => {
+    if (onlineServiceId) window.scrollTo({ top: 0, behavior: "instant" });
+  }, [onlineServiceId]);
 
   const services = useMemo(() => catalog?.services ?? [], [catalog]);
   const categories = useMemo(() => {
@@ -192,6 +200,22 @@ export function HybridReservation() {
                 : t("booking.channel.whatsapp")
             }
             onSelect={() => setSelectedId(service.id)}
+            action={
+              service.id !== selectedId ? null : service.bookingChannel === "online" ? (
+                <button
+                  type="button"
+                  onClick={() => setOnlineServiceId(service.id)}
+                  className={CTA_CLASS}
+                >
+                  {t("booking.online.cta")}
+                </button>
+              ) : whatsappHref ? (
+                <a href={whatsappHref} target="_blank" rel="noreferrer" className={`${CTA_CLASS} gap-3`}>
+                  <WhatsAppIcon className="h-4 w-4" />
+                  {t("booking.whatsapp.cta")}
+                </a>
+              ) : null
+            }
           />
         ))}
       </ul>
@@ -201,32 +225,6 @@ export function HybridReservation() {
           {t("booking.service.empty")}
         </p>
       ) : null}
-
-      <div className="sticky bottom-[max(1rem,env(safe-area-inset-bottom))] z-10 mt-8 border-t border-line bg-cream/95 pt-4 backdrop-blur-md sm:static sm:bottom-auto sm:border-0 sm:bg-transparent sm:pt-8 sm:backdrop-blur-none">
-        {selected?.bookingChannel === "online" ? (
-          <button
-            type="button"
-            onClick={() => setOnlineServiceId(selected.id)}
-            className="inline-flex min-h-12 w-full items-center justify-center rounded-full bg-terracotta px-6 text-[11px] font-medium tracking-[0.22em] text-cream uppercase shadow-soft transition-all duration-300 hover:bg-rose hover:shadow-glow"
-          >
-            {t("booking.online.cta")}
-          </button>
-        ) : whatsappHref ? (
-          <a
-            href={whatsappHref}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex min-h-12 w-full items-center justify-center gap-3 rounded-full bg-terracotta px-6 text-[11px] font-medium tracking-[0.22em] text-cream uppercase shadow-soft transition-all duration-300 hover:bg-rose hover:shadow-glow"
-          >
-            <WhatsAppIcon className="h-4 w-4" />
-            {t("booking.whatsapp.cta")}
-          </a>
-        ) : (
-          <p className="rounded-2xl border border-dashed border-line px-4 py-4 text-center text-sm text-ink-soft">
-            {t("booking.whatsapp.pick")}
-          </p>
-        )}
-      </div>
 
     </div>
   );
@@ -240,6 +238,7 @@ function ServicePickRow({
   price,
   channelLabel,
   onSelect,
+  action,
 }: {
   service: ServiceDto;
   selected: boolean;
@@ -248,6 +247,8 @@ function ServicePickRow({
   price: string;
   channelLabel: string;
   onSelect: () => void;
+  /** The booking button, shown right under the service once it is picked. */
+  action: React.ReactNode;
 }) {
   return (
     <li id={`service-${service.id}`} className="scroll-mt-28">
@@ -278,6 +279,7 @@ function ServicePickRow({
         </span>
         <span className="font-display shrink-0 text-lg text-terracotta">{price}</span>
       </button>
+      {action ? <div className="mt-2.5">{action}</div> : null}
     </li>
   );
 }
