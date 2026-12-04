@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { PageHeader } from "@/components/PageHeader";
 import { PriceList } from "@/components/PriceList";
 import { BookingButton } from "@/components/BookingButton";
+import { LocalizedLink } from "@/components/LocalizedLink";
 import { categories } from "@/data/services";
 import { BookingCta } from "@/components/BookingCta";
 import { Reveal } from "@/components/Reveal";
@@ -90,11 +91,30 @@ export default async function PrestationsPage() {
                 </Reveal>
                 <ul lang="fr">
                   {services.map((service) => (
-                    <li key={service.id} className="border-b border-line py-3.5 transition-colors hover:bg-blush/15">
-                      <span className="block text-sm tracking-wide text-ink">{service.name}</span>
-                      {service.description ? (
-                        <span className="mt-1 block text-xs leading-relaxed text-ink-soft">{service.description}</span>
-                      ) : null}
+                    <li key={service.id} className="border-b border-line">
+                      {/* Tap a service: its description and a direct booking button open below. */}
+                      <details className="group">
+                        <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 text-sm tracking-wide text-ink transition-colors hover:text-terracotta [&::-webkit-details-marker]:hidden">
+                          <span>{service.name}</span>
+                          <span
+                            aria-hidden="true"
+                            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-line text-ink-soft transition-transform duration-300 group-open:rotate-45 group-open:border-terracotta group-open:text-terracotta"
+                          >
+                            +
+                          </span>
+                        </summary>
+                        <div className="pb-5">
+                          {service.description ? (
+                            <p className="max-w-prose text-sm leading-relaxed text-ink-soft">{service.description}</p>
+                          ) : null}
+                          <LocalizedLink
+                            href={`/reservation?service=${encodeURIComponent(service.id)}`}
+                            className="mt-4 inline-flex min-h-11 items-center justify-center rounded-full bg-terracotta px-6 text-[11px] font-medium tracking-[0.2em] text-cream uppercase shadow-soft transition-colors hover:bg-rose"
+                          >
+                            {t("cta.book")}
+                          </LocalizedLink>
+                        </div>
+                      </details>
                     </li>
                   ))}
                 </ul>

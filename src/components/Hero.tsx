@@ -11,8 +11,9 @@ import { useSiteContent } from "./SiteContentProvider";
 export function Hero({ kicker }: { kicker: string }) {
   const t = useT();
   const { images } = useSiteContent();
+  // Shorter than full screen, so the services show up right below.
   return (
-    <section className="relative flex min-h-[100svh] items-end overflow-hidden">
+    <section className="relative flex min-h-[62svh] items-end overflow-hidden sm:min-h-[66svh] lg:min-h-[72svh]">
       <Image
         src={images.hero}
         alt={t("hero.alt")}
@@ -24,12 +25,12 @@ export function Hero({ kicker }: { kicker: string }) {
       />
       <div className="absolute inset-0 bg-linear-to-t from-terracotta/80 via-ink/25 to-rose/20" />
       <div className="absolute inset-0 bg-linear-to-r from-ink/35 via-transparent to-gold/15" />
-      <div className="relative z-10 mx-auto w-full max-w-7xl px-5 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-[calc(7.5rem+env(safe-area-inset-top)+var(--promo-banner-h,0px))] sm:px-8 sm:pb-20 sm:pt-[calc(10rem+var(--promo-banner-h,0px))] lg:pb-24">
+      <div className="relative z-10 mx-auto w-full max-w-7xl px-5 pb-[calc(2.5rem+env(safe-area-inset-bottom))] pt-[calc(7.5rem+env(safe-area-inset-top)+var(--promo-banner-h,0px))] sm:px-8 sm:pb-14 sm:pt-[calc(8rem+var(--promo-banner-h,0px))] lg:pb-16">
         <h1>
           <span className="reveal block text-[11px] tracking-[0.32em] text-gold-soft uppercase">
             {kicker} · {salon.tagline}
           </span>
-          <span className="reveal-lcp font-display mt-5 block max-w-3xl text-[clamp(2.75rem,12vw,8rem)] leading-[0.9] font-medium text-cream">
+          <span className="reveal-lcp font-display mt-5 block max-w-3xl text-[clamp(2.5rem,10vw,6.5rem)] leading-[0.9] font-medium text-cream">
             Beauty Ley
           </span>
         </h1>

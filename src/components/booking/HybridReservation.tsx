@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { BookingApiError, fetchCatalog } from "@/lib/booking-client";
 import type { CatalogDto, ServiceDto } from "@/lib/booking-types";
 import { priceLabel } from "@/lib/booking-types";
@@ -26,13 +27,23 @@ export function HybridReservation() {
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [onlineServiceId, setOnlineServiceId] = useState<string | null>(null);
+  // `?service=<id>` (from a "Prendre rendez-vous" button on /prestations) pre-selects it.
+  const preselect = useSearchParams().get("service");
 
   useEffect(() => {
     const controller = new AbortController();
     fetchCatalog(controller.signal)
       .then((data) => {
         setCatalog(data);
-        setCategoryId((current) => current || data.categories[0]?.id || "");
+        const wanted = preselect ? data.services.find((service) => service.id === preselect) : undefined;
+        setCategoryId((current) => current || wanted?.categoryId || data.categories[0]?.id || "");
+        if (wanted) {
+          setSelectedId(wanted.id);
+          // Bring the chosen service into view once the list has rendered.
+          window.setTimeout(() => {
+            document.getElementById(`service-${wanted.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+          }, 150);
+        }
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
@@ -41,7 +52,7 @@ export function HybridReservation() {
         );
       });
     return () => controller.abort();
-  }, [t]);
+  }, [t, preselect]);
 
   const services = useMemo(() => catalog?.services ?? [], [catalog]);
   const categories = useMemo(() => {
@@ -214,7 +225,7 @@ function ServicePickRow({
   onSelect: () => void;
 }) {
   return (
-    <li>
+    <li id={`service-${service.id}`} className="scroll-mt-28">
       <button
         type="button"
         onClick={onSelect}

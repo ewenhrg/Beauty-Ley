@@ -9,7 +9,7 @@ import { googleRating, googleReviews, type GoogleReview } from "@/data/reviews";
  * defaults below, which are the photos the site shipped with.
  */
 
-export type PageImageSlot = "hero" | "aboutMain" | "aboutSecondary" | "pageHeader" | "bookingCta";
+export type PageImageSlot = "hero" | "pageHeader" | "bookingCta";
 
 export const PAGE_IMAGE_SLOTS: Array<{
   id: PageImageSlot;
@@ -25,20 +25,6 @@ export const PAGE_IMAGE_SLOTS: Array<{
     hint: "Plein écran en haut de la page d'accueil. Photo horizontale, lumineuse.",
     default: "/images/hero.jpg",
     maxWidth: 2400,
-  },
-  {
-    id: "aboutMain",
-    label: "Photo « À propos »",
-    hint: "Grande photo verticale de la section de présentation (accueil).",
-    default: "/images/salon/reception.jpg",
-    maxWidth: 1600,
-  },
-  {
-    id: "aboutSecondary",
-    label: "Petite photo « À propos »",
-    hint: "Petite vignette posée sur la grande photo de présentation.",
-    default: "/images/work/hair-balayage.jpg",
-    maxWidth: 900,
   },
   {
     id: "pageHeader",

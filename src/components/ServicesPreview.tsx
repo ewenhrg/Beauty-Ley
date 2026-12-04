@@ -26,27 +26,28 @@ export function ServicesPreview() {
           </div>
         </div>
 
-        <ul className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {/* Compact tiles: 2 per row on phones, 3 on tablets, all 6 in one row on desktop. */}
+        <ul className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-6">
           {categories.map((category, index) => {
             const key = categoryKey(category.id);
             return (
               <Reveal as="li" key={category.id} delay={index * 90}>
                 <LocalizedLink
                   href={category.href}
-                  className="hover-lift group relative block overflow-hidden rounded-[2rem] ring-1 ring-transparent transition-[box-shadow,transform] hover:ring-gold/60"
+                  className="hover-lift group relative block overflow-hidden rounded-[1.25rem] ring-1 ring-transparent transition-[box-shadow,transform] hover:ring-gold/60"
                 >
                   <Photo
                     src={images.categories[category.id] ?? category.image}
                     alt={category.imageAlt}
-                    sizes="(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw"
-                    className="aspect-4/5 w-full object-cover object-top"
+                    sizes="(min-width: 1024px) 200px, (min-width: 640px) 33vw, 50vw"
+                    className="aspect-[3/4] w-full object-cover object-top"
                   />
                   <div className="absolute inset-0 bg-linear-to-t from-ink/90 via-ink/45 to-transparent transition-opacity duration-500 group-hover:from-ink/95" />
-                  <div className="absolute inset-x-0 bottom-0 p-6">
-                    <h3 className="font-display text-2xl text-cream drop-shadow-[0_2px_8px_rgba(0,0,0,0.55)] sm:text-3xl">
+                  <div className="absolute inset-x-0 bottom-0 p-3.5 sm:p-4">
+                    <h3 className="font-display text-lg leading-tight text-cream drop-shadow-[0_2px_8px_rgba(0,0,0,0.55)] sm:text-xl">
                       {key ? t(key) : category.title}
                     </h3>
-                    <p className="mt-2 flex items-center gap-2 text-[11px] tracking-[0.2em] text-cream/90 uppercase drop-shadow-[0_1px_4px_rgba(0,0,0,0.45)]">
+                    <p className="mt-1.5 flex items-center gap-1.5 text-[9px] tracking-[0.16em] text-cream/90 uppercase drop-shadow-[0_1px_4px_rgba(0,0,0,0.45)]">
                       {t("services.discover")}
                       <span className="transition-transform duration-500 group-hover:translate-x-1">
                         →
