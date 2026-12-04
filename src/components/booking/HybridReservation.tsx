@@ -233,6 +233,12 @@ function ServicePickRow({
             {channelLabel}
             {searching ? ` · ${categoryName}` : ""}
           </span>
+          {/* The description written in the admin, shown once the client picks the service. */}
+          {selected && service.description?.trim() ? (
+            <span className="mt-2.5 block text-sm leading-relaxed text-ink-soft normal-case">
+              {service.description}
+            </span>
+          ) : null}
         </span>
         <span className="font-display shrink-0 text-lg text-terracotta">{price}</span>
       </button>
