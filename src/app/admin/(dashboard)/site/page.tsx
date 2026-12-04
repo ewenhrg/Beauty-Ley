@@ -4,7 +4,6 @@ import { requirePage } from "@/server/access";
 import { getGallery, getImageOverrides, getReviews, getSalonOverrides } from "@/server/repo/site-content";
 import { SalonInfoForm } from "@/components/admin/SalonInfoForm";
 import {
-  CATEGORY_IMAGE_SLOTS,
   DEFAULT_REVIEWS,
   PAGE_IMAGE_SLOTS,
   resolveSalon,
@@ -41,16 +40,6 @@ export default async function AdminSitePage() {
     current: overrides[slot.id] ?? slot.default,
     custom: Boolean(overrides[slot.id]),
   }));
-  const categorySlots: ImageSlotView[] = CATEGORY_IMAGE_SLOTS.map((slot) => {
-    const key = `category:${slot.id}`;
-    return {
-      slot: key,
-      label: slot.label,
-      hint: "Vignette de la page d'accueil. La photo de la page Prestations se change dans Prestations → catégorie.",
-      current: overrides[key] ?? slot.default,
-      custom: Boolean(overrides[key]),
-    };
-  });
 
   return (
     <div>
@@ -84,14 +73,6 @@ export default async function AdminSitePage() {
           <Card title="Photos des pages">
             <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
               {pageSlots.map((view) => (
-                <ImageSlotCard key={`${view.slot}:${view.current}`} view={view} />
-              ))}
-            </div>
-          </Card>
-
-          <Card title="Photos des catégories">
-            <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-              {categorySlots.map((view) => (
                 <ImageSlotCard key={`${view.slot}:${view.current}`} view={view} />
               ))}
             </div>

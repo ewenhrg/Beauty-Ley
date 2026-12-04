@@ -9,6 +9,7 @@ import { useWhatsappBookingUrl } from "../SiteContentProvider";
 import { useT } from "@/i18n/I18nProvider";
 import { WhatsAppIcon } from "../SocialIcons";
 import { BookingFlow } from "./BookingFlow";
+import { Photo } from "../Photo";
 import { Notice, Skeleton } from "./ui";
 
 function normalise(value: string) {
@@ -128,29 +129,53 @@ export function HybridReservation() {
       </div>
 
       {searching ? null : (
-        <div className="mt-5 flex flex-wrap gap-2">
+        // What the salon offers, as photo tiles: tap one to see its services below.
+        <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
           {categories.map((category) => {
             const active = category.id === categoryId;
             return (
               <button
                 key={category.id}
                 type="button"
-                onClick={() => setCategoryId(category.id)}
+                onClick={() => {
+                  setCategoryId(category.id);
+                  window.setTimeout(() => {
+                    document.getElementById("hybrid-service-list")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                  }, 60);
+                }}
                 aria-pressed={active}
-                className={`shrink-0 rounded-full border px-4 py-2.5 text-[11px] tracking-[0.16em] uppercase transition-all duration-300 ${
-                  active
-                    ? "border-terracotta bg-terracotta text-cream shadow-soft"
-                    : "border-line bg-white/55 text-ink-soft hover:border-terracotta/50 hover:text-ink"
+                className={`group relative block overflow-hidden rounded-2xl text-left ring-offset-2 ring-offset-cream transition-shadow duration-300 ${
+                  active ? "ring-2 ring-terracotta shadow-soft" : "ring-1 ring-line hover:ring-terracotta/50"
                 }`}
               >
-                {category.name}
+                {category.image ? (
+                  <Photo
+                    src={category.image}
+                    alt=""
+                    sizes="(min-width: 640px) 240px, 50vw"
+                    className="aspect-[4/3] w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                  />
+                ) : (
+                  <span className="block aspect-[4/3] w-full bg-blush/40" />
+                )}
+                <span className="absolute inset-0 bg-linear-to-t from-ink/85 via-ink/30 to-transparent" />
+                <span className="absolute inset-x-0 bottom-0 p-3">
+                  <span className="font-display block text-base leading-tight text-cream drop-shadow-[0_2px_6px_rgba(0,0,0,0.5)] sm:text-lg">
+                    {category.name}
+                  </span>
+                </span>
+                {active ? (
+                  <span className="absolute top-2 right-2 flex h-6 w-6 items-center justify-center rounded-full bg-terracotta text-[11px] text-cream" aria-hidden="true">
+                    ✓
+                  </span>
+                ) : null}
               </button>
             );
           })}
         </div>
       )}
 
-      <ul className="mt-6 space-y-3">
+      <ul id="hybrid-service-list" className="mt-6 scroll-mt-28 space-y-3">
         {visible.map((service) => (
           <ServicePickRow
             key={service.id}
