@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { BookingApiError, fetchCatalog } from "@/lib/booking-client";
 import type { CatalogDto, ServiceDto } from "@/lib/booking-types";
 import { priceLabel } from "@/lib/booking-types";
@@ -8,6 +9,7 @@ import { useWhatsappBookingUrl } from "../SiteContentProvider";
 import { useT } from "@/i18n/I18nProvider";
 import { WhatsAppIcon } from "../SocialIcons";
 import { BookingFlow } from "./BookingFlow";
+import { Photo } from "../Photo";
 import { Notice, Skeleton } from "./ui";
 
 function normalise(value: string) {
@@ -26,13 +28,23 @@ export function HybridReservation() {
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [onlineServiceId, setOnlineServiceId] = useState<string | null>(null);
+  // `?service=<id>` (from a "Prendre rendez-vous" button on /prestations) pre-selects it.
+  const preselect = useSearchParams().get("service");
 
   useEffect(() => {
     const controller = new AbortController();
     fetchCatalog(controller.signal)
       .then((data) => {
         setCatalog(data);
-        setCategoryId((current) => current || data.categories[0]?.id || "");
+        const wanted = preselect ? data.services.find((service) => service.id === preselect) : undefined;
+        setCategoryId((current) => current || wanted?.categoryId || data.categories[0]?.id || "");
+        if (wanted) {
+          setSelectedId(wanted.id);
+          // Bring the chosen service into view once the list has rendered.
+          window.setTimeout(() => {
+            document.getElementById(`service-${wanted.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+          }, 150);
+        }
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
@@ -41,7 +53,7 @@ export function HybridReservation() {
         );
       });
     return () => controller.abort();
-  }, [t]);
+  }, [t, preselect]);
 
   const services = useMemo(() => catalog?.services ?? [], [catalog]);
   const categories = useMemo(() => {
@@ -117,29 +129,53 @@ export function HybridReservation() {
       </div>
 
       {searching ? null : (
-        <div className="no-scrollbar -mx-5 mt-5 flex gap-2 overflow-x-auto px-5 pb-1 sm:mx-0 sm:px-0">
+        // What the salon offers, as photo tiles: tap one to see its services below.
+        <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
           {categories.map((category) => {
             const active = category.id === categoryId;
             return (
               <button
                 key={category.id}
                 type="button"
-                onClick={() => setCategoryId(category.id)}
+                onClick={() => {
+                  setCategoryId(category.id);
+                  window.setTimeout(() => {
+                    document.getElementById("hybrid-service-list")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                  }, 60);
+                }}
                 aria-pressed={active}
-                className={`shrink-0 rounded-full border px-4 py-2.5 text-[11px] tracking-[0.16em] uppercase transition-all duration-300 ${
-                  active
-                    ? "border-terracotta bg-terracotta text-cream shadow-soft"
-                    : "border-line bg-white/55 text-ink-soft hover:border-terracotta/50 hover:text-ink"
+                className={`group relative block overflow-hidden rounded-2xl text-left ring-offset-2 ring-offset-cream transition-shadow duration-300 ${
+                  active ? "ring-2 ring-terracotta shadow-soft" : "ring-1 ring-line hover:ring-terracotta/50"
                 }`}
               >
-                {category.name}
+                {category.image ? (
+                  <Photo
+                    src={category.image}
+                    alt=""
+                    sizes="(min-width: 640px) 240px, 50vw"
+                    className="aspect-[4/3] w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                  />
+                ) : (
+                  <span className="block aspect-[4/3] w-full bg-blush/40" />
+                )}
+                <span className="absolute inset-0 bg-linear-to-t from-ink/85 via-ink/30 to-transparent" />
+                <span className="absolute inset-x-0 bottom-0 p-3">
+                  <span className="font-display block text-base leading-tight text-cream drop-shadow-[0_2px_6px_rgba(0,0,0,0.5)] sm:text-lg">
+                    {category.name}
+                  </span>
+                </span>
+                {active ? (
+                  <span className="absolute top-2 right-2 flex h-6 w-6 items-center justify-center rounded-full bg-terracotta text-[11px] text-cream" aria-hidden="true">
+                    ✓
+                  </span>
+                ) : null}
               </button>
             );
           })}
         </div>
       )}
 
-      <ul className="mt-6 space-y-3">
+      <ul id="hybrid-service-list" className="mt-6 scroll-mt-28 space-y-3">
         {visible.map((service) => (
           <ServicePickRow
             key={service.id}
@@ -214,7 +250,7 @@ function ServicePickRow({
   onSelect: () => void;
 }) {
   return (
-    <li>
+    <li id={`service-${service.id}`} className="scroll-mt-28">
       <button
         type="button"
         onClick={onSelect}
@@ -233,6 +269,12 @@ function ServicePickRow({
             {channelLabel}
             {searching ? ` · ${categoryName}` : ""}
           </span>
+          {/* The description written in the admin, shown once the client picks the service. */}
+          {selected && service.description?.trim() ? (
+            <span className="mt-2.5 block text-sm leading-relaxed text-ink-soft normal-case">
+              {service.description}
+            </span>
+          ) : null}
         </span>
         <span className="font-display shrink-0 text-lg text-terracotta">{price}</span>
       </button>

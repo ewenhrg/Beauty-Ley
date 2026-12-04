@@ -1,6 +1,4 @@
 import { Hero } from "@/components/Hero";
-import { About } from "@/components/About";
-import { ServicesPreview } from "@/components/ServicesPreview";
 import { GalleryPreview } from "@/components/GalleryPreview";
 import { SocialSection } from "@/components/SocialSection";
 import { ContactSection } from "@/components/ContactSection";
@@ -22,8 +20,6 @@ export default async function HomePage() {
   return (
     <>
       <Hero kicker={seoCopy(locale).heroKicker} />
-      <About />
-      <ServicesPreview />
       <GoogleReviews />
       <GalleryPreview />
       <SocialSection />
