@@ -46,7 +46,7 @@ export default async function AdminSitePage() {
     return {
       slot: key,
       label: slot.label,
-      hint: "Photo de la catégorie (accueil et page Prestations).",
+      hint: "Vignette de la page d'accueil. La photo de la page Prestations se change dans Prestations → catégorie.",
       current: overrides[key] ?? slot.default,
       custom: Boolean(overrides[key]),
     };
