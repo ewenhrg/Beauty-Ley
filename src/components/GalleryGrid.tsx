@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { gallery, type GalleryItem } from "@/data/gallery";
+import type { GalleryItem } from "@/data/gallery";
+import { useSiteContent } from "./SiteContentProvider";
 import { Lightbox } from "./Lightbox";
 import { Photo } from "./Photo";
 import { Reveal } from "./Reveal";
@@ -12,7 +13,10 @@ const filters = [
   { id: "work", label: "Réalisations" },
 ] as const;
 
-export function GalleryGrid({ items = gallery, limit }: { items?: GalleryItem[]; limit?: number }) {
+export function GalleryGrid({ items: given, limit }: { items?: GalleryItem[]; limit?: number }) {
+  // The gallery edited from /admin/site unless a list is passed in.
+  const { gallery } = useSiteContent();
+  const items = given ?? gallery;
   const [filter, setFilter] = useState<(typeof filters)[number]["id"]>("all");
   const [active, setActive] = useState<number | null>(null);
 
@@ -44,7 +48,7 @@ export function GalleryGrid({ items = gallery, limit }: { items?: GalleryItem[];
 
       <ul className="mt-8 columns-1 gap-3 sm:columns-2 lg:columns-3">
         {visible.map((item, index) => (
-          <Reveal as="li" key={item.src} delay={(index % 6) * 70} className="mb-3 break-inside-avoid">
+          <Reveal as="li" key={`${item.src}-${index}`} delay={(index % 6) * 70} className="mb-3 break-inside-avoid">
             <button
               type="button"
               onClick={() => setActive(index)}

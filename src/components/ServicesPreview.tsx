@@ -7,9 +7,11 @@ import { Reveal } from "./Reveal";
 import { useT } from "@/i18n/I18nProvider";
 import { Photo } from "./Photo";
 import { categoryKey } from "@/i18n/keys";
+import { useSiteContent } from "./SiteContentProvider";
 
 export function ServicesPreview() {
   const t = useT();
+  const { images } = useSiteContent();
   return (
     <section className="relative">
       <div className="mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:py-28">
@@ -34,7 +36,7 @@ export function ServicesPreview() {
                   className="hover-lift group relative block overflow-hidden rounded-[2rem] ring-1 ring-transparent transition-[box-shadow,transform] hover:ring-gold/60"
                 >
                   <Photo
-                    src={category.image}
+                    src={images.categories[category.id] ?? category.image}
                     alt={category.imageAlt}
                     sizes="(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw"
                     className="aspect-4/5 w-full object-cover object-top"

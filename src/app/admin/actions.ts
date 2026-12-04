@@ -80,12 +80,33 @@ import {
   setFlyerEnabled,
   updateFlyerOffer,
 } from "@/server/repo/flyers";
-import { uploadFlyerImage } from "@/server/upload-image";
+import { uploadFlyerImage, uploadImage } from "@/server/upload-image";
+import {
+  addGalleryItem,
+  moveGalleryItem,
+  removeGalleryItem,
+  resetGallery,
+  addReview,
+  removeReview,
+  saveReviewsSummary,
+  saveSalonOverrides,
+  setImageOverride,
+  updateGalleryItem,
+} from "@/server/repo/site-content";
+import {
+  DEFAULT_SALON,
+  isImageSlot,
+  maxWidthFor,
+  whatsappDigits,
+  type OpeningSlot,
+  type SalonOverrides,
+} from "@/lib/site-content";
 import { clientIp, hit, reset } from "@/server/rate-limit";
 import { availablePaymentModes } from "@/server/payments";
 import { SupabaseError } from "@/server/db";
 import {
   asEnum,
+  asNumber,
   asInteger,
   asOptionalEmail,
   asOptionalString,
@@ -893,4 +914,274 @@ export async function deleteUserAction(
     await deleteUser(asString(formData.get("id"), "id"));
     return "Compte supprimé.";
   }, ["/admin/comptes"]);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Site content (photos, gallery)                                              */
+/* -------------------------------------------------------------------------- */
+
+const SITE_PATHS = ["/admin/site", "/", "/galerie", "/prestations", "/contact", "/reservation"];
+const GALLERY_GROUPS = ["salon", "work"] as const;
+const GALLERY_SPANS = ["normal", "tall", "wide", "featured"] as const;
+
+function siteSlot(formData: FormData) {
+  const slot = asString(formData.get("slot"), "slot", { max: 80 });
+  if (!isImageSlot(slot)) throw new ValidationError("Emplacement de photo inconnu.");
+  return slot;
+}
+
+function photoFile(formData: FormData) {
+  const file = formData.get("photo");
+  if (!(file instanceof File) || !file.size) throw new ValidationError("Choisissez une photo.", "photo");
+  return file;
+}
+
+function gallerySpan(formData: FormData) {
+  const span = asEnum(formData.get("span") ?? "normal", GALLERY_SPANS, "span");
+  return span === "normal" ? undefined : span;
+}
+
+export async function saveSiteImageAction(
+  _state: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  await guard("site");
+  return run(async () => {
+    const slot = siteSlot(formData);
+    const url = await uploadImage(photoFile(formData), { folder: "site", maxWidth: maxWidthFor(slot) });
+    await setImageOverride(slot, url);
+    return "Photo remplacée. Elle est en ligne.";
+  }, SITE_PATHS);
+}
+
+export async function resetSiteImageAction(
+  _state: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  await guard("site");
+  return run(async () => {
+    await setImageOverride(siteSlot(formData), null);
+    return "Photo d'origine remise.";
+  }, SITE_PATHS);
+}
+
+export async function addGalleryPhotoAction(
+  _state: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  await guard("site");
+  return run(async () => {
+    const file = photoFile(formData);
+    const alt = asString(formData.get("alt"), "alt", { max: 160 });
+    const group = asEnum(formData.get("group"), GALLERY_GROUPS, "group");
+    const span = gallerySpan(formData);
+    const src = await uploadImage(file, { folder: "gallery", maxWidth: 1600, maxHeight: 2000 });
+    await addGalleryItem({ src, alt, group, ...(span ? { span } : {}) });
+    return "Photo ajoutée en tête de galerie.";
+  }, SITE_PATHS);
+}
+
+export async function updateGalleryPhotoAction(
+  _state: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  await guard("site");
+  return run(async () => {
+    const id = asString(formData.get("id"), "id", { max: 80 });
+    const updated = await updateGalleryItem(id, {
+      alt: asString(formData.get("alt"), "alt", { max: 160 }),
+      group: asEnum(formData.get("group"), GALLERY_GROUPS, "group"),
+      span: gallerySpan(formData),
+    });
+    if (!updated) throw new ValidationError("Photo introuvable.");
+    return "Photo mise à jour.";
+  }, SITE_PATHS);
+}
+
+export async function moveGalleryPhotoAction(
+  _state: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  await guard("site");
+  return run(async () => {
+    const id = asString(formData.get("id"), "id", { max: 80 });
+    const direction = formData.get("direction") === "up" ? -1 : 1;
+    await moveGalleryItem(id, direction);
+  }, SITE_PATHS);
+}
+
+export async function removeGalleryPhotoAction(
+  _state: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  await guard("site");
+  return run(async () => {
+    const removed = await removeGalleryItem(asString(formData.get("id"), "id", { max: 80 }));
+    if (!removed) throw new ValidationError("Photo introuvable.");
+    return "Photo retirée de la galerie.";
+  }, SITE_PATHS);
+}
+
+export async function resetGalleryAction(
+  _state: ActionState,
+  _formData: FormData,
+): Promise<ActionState> {
+  await guard("site");
+  return run(async () => {
+    await resetGallery();
+    return "Galerie d'origine remise.";
+  }, SITE_PATHS);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Salon details (phone, address, hours, social links)                         */
+/* -------------------------------------------------------------------------- */
+
+const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+function httpsUrl(formData: FormData, field: string, label: string) {
+  const value = asString(formData.get(field), field, { max: 300 });
+  if (!/^https:\/\/[^\s]+$/i.test(value)) {
+    throw new ValidationError(`${label} : collez un lien complet qui commence par https://`, field);
+  }
+  return value;
+}
+
+function phoneValue(formData: FormData, field: string, label: string) {
+  const value = asString(formData.get(field), field, { max: 32 });
+  if (whatsappDigits(value).length < 8) throw new ValidationError(`${label} : numéro invalide.`, field);
+  return value;
+}
+
+function openingHours(formData: FormData): OpeningSlot[] {
+  const hours: OpeningSlot[] = [];
+  for (let day = 0; day < 7; day += 1) {
+    if (formData.get(`closed-${day}`) === "on") continue;
+    const opens = String(formData.get(`opens-${day}`) ?? "");
+    const closes = String(formData.get(`closes-${day}`) ?? "");
+    if (!TIME_PATTERN.test(opens) || !TIME_PATTERN.test(closes) || opens >= closes) {
+      throw new ValidationError("Horaires : chaque jour ouvert doit avoir une heure d'ouverture avant l'heure de fermeture.");
+    }
+    hours.push({ day, opens, closes });
+  }
+  return hours;
+}
+
+export async function saveSalonInfoAction(
+  _state: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  await guard("site");
+  return run(async () => {
+    const base = DEFAULT_SALON;
+    const next: Required<SalonOverrides> = {
+      phone: phoneValue(formData, "phone", "Téléphone"),
+      phoneDisplay: asString(formData.get("phoneDisplay"), "phoneDisplay", { max: 40 }),
+      whatsappNumber: phoneValue(formData, "whatsappNumber", "WhatsApp"),
+      whatsappDisplay: asString(formData.get("whatsappDisplay"), "whatsappDisplay", { max: 40 }),
+      street: asString(formData.get("street"), "street", { max: 120 }),
+      locality: asString(formData.get("locality"), "locality", { max: 80 }),
+      region: asString(formData.get("region"), "region", { max: 80 }),
+      postalCode: asString(formData.get("postalCode"), "postalCode", { max: 20 }),
+      mapsUrl: httpsUrl(formData, "mapsUrl", "Lien Google Maps"),
+      placeUrl: httpsUrl(formData, "placeUrl", "Lien de la fiche Google"),
+      instagramUrl: httpsUrl(formData, "instagramUrl", "Instagram"),
+      instagramHandle: asString(formData.get("instagramHandle"), "instagramHandle", { max: 60 }),
+      facebookUrl: httpsUrl(formData, "facebookUrl", "Facebook"),
+      facebookHandle: asString(formData.get("facebookHandle"), "facebookHandle", { max: 60 }),
+      snapchatUrl: httpsUrl(formData, "snapchatUrl", "Snapchat"),
+      snapchatHandle: asString(formData.get("snapchatHandle"), "snapchatHandle", { max: 60 }),
+      hours: openingHours(formData),
+    };
+
+    // Keep only what differs from the shipped details, so code defaults still apply elsewhere.
+    const shipped: Required<SalonOverrides> = {
+      phone: base.phone,
+      phoneDisplay: base.phoneDisplay,
+      whatsappNumber: `+${whatsappDigits(base.social.whatsapp.href)}`,
+      whatsappDisplay: base.social.whatsapp.handle,
+      street: base.address.street,
+      locality: base.address.locality,
+      region: base.address.region,
+      postalCode: base.address.postalCode,
+      mapsUrl: base.location.mapsUrl,
+      placeUrl: base.location.placeUrl,
+      instagramUrl: base.social.instagram.href,
+      instagramHandle: base.social.instagram.handle,
+      facebookUrl: base.social.facebook.href,
+      facebookHandle: base.social.facebook.handle,
+      snapchatUrl: base.social.snapchat.href,
+      snapchatHandle: base.social.snapchat.handle,
+      hours: base.openingHours,
+    };
+    const overrides: SalonOverrides = {};
+    for (const key of Object.keys(next) as Array<keyof SalonOverrides>) {
+      const changed =
+        key === "hours"
+          ? JSON.stringify(next.hours) !== JSON.stringify(shipped.hours)
+          : key === "whatsappNumber"
+            ? whatsappDigits(next.whatsappNumber) !== whatsappDigits(shipped.whatsappNumber)
+            : next[key] !== shipped[key];
+      if (changed) Object.assign(overrides, { [key]: next[key] });
+    }
+    await saveSalonOverrides(overrides);
+    return "Informations du salon enregistrées. Elles sont en ligne.";
+  }, SITE_PATHS);
+}
+
+export async function resetSalonInfoAction(
+  _state: ActionState,
+  _formData: FormData,
+): Promise<ActionState> {
+  await guard("site");
+  return run(async () => {
+    await saveSalonOverrides({});
+    return "Informations d'origine remises.";
+  }, SITE_PATHS);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Google reviews                                                              */
+/* -------------------------------------------------------------------------- */
+
+export async function saveReviewsSummaryAction(
+  _state: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  await guard("site");
+  return run(async () => {
+    const rating = Math.round(asNumber(formData.get("rating"), "rating", { min: 1, max: 5 }) * 10) / 10;
+    const rawCount = String(formData.get("count") ?? "").trim();
+    const count = rawCount ? asInteger(rawCount, "count", { min: 1, max: 100000 }) : null;
+    await saveReviewsSummary(rating, count);
+    return "Note Google enregistrée.";
+  }, SITE_PATHS);
+}
+
+export async function addReviewAction(
+  _state: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  await guard("site");
+  return run(async () => {
+    const rating = asInteger(formData.get("rating"), "rating", { min: 1, max: 5 }) as 1 | 2 | 3 | 4 | 5;
+    await addReview({
+      author: asString(formData.get("author"), "author", { max: 60 }),
+      rating,
+      text: asString(formData.get("text"), "text", { max: 800 }),
+    });
+    return "Avis ajouté.";
+  }, SITE_PATHS);
+}
+
+export async function removeReviewAction(
+  _state: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  await guard("site");
+  return run(async () => {
+    const removed = await removeReview(asString(formData.get("id"), "id", { max: 80 }));
+    if (!removed) throw new ValidationError("Avis introuvable.");
+    return "Avis retiré.";
+  }, SITE_PATHS);
 }

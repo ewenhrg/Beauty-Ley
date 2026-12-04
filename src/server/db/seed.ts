@@ -268,5 +268,7 @@ export function buildSeed(now = new Date()): Seed {
     banner_offers: [],
     flyer_settings: [{ id: "flyer", enabled: false }],
     flyer_offers: [],
+    // Nothing overridden at first: the site shows its shipped photos.
+    site_content: [],
   };
 }

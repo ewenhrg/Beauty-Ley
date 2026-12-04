@@ -3,13 +3,15 @@
 import { LocalizedLink } from "./LocalizedLink";
 import { Logo } from "./Logo";
 import { BookingButton } from "./BookingButton";
-import { nav, salon } from "@/data/salon";
+import { nav } from "@/data/salon";
+import { useSiteContent } from "./SiteContentProvider";
 import { InstagramIcon, FacebookIcon, SnapchatIcon, WhatsAppIcon } from "./SocialIcons";
 import { LanguageSwitcher } from "@/i18n/LanguageSwitcher";
 import { useT } from "@/i18n/I18nProvider";
 
 export function Footer() {
   const t = useT();
+  const { salon } = useSiteContent();
   const year = new Date().getFullYear();
 
   return (

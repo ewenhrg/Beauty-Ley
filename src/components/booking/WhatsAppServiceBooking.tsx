@@ -6,7 +6,7 @@ import {
   itemCatalogKey,
 } from "@/data/services";
 import { formatPrice } from "@/lib/format";
-import { whatsappBookingUrl } from "@/lib/whatsapp";
+import { useWhatsappBookingUrl } from "../SiteContentProvider";
 import { useCatalogLabel, useT } from "@/i18n/I18nProvider";
 import { categoryKey } from "@/i18n/keys";
 import { WhatsAppIcon } from "../SocialIcons";
@@ -27,6 +27,7 @@ function normalise(value: string) {
 
 export function WhatsAppServiceBooking() {
   const t = useT();
+  const whatsappBookingUrl = useWhatsappBookingUrl();
   const label = useCatalogLabel();
   const [categoryId, setCategoryId] = useState(categories[0]?.id ?? "");
   const [query, setQuery] = useState("");

@@ -5,7 +5,8 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Logo } from "./Logo";
 import { BookingButton } from "./BookingButton";
-import { nav, salon } from "@/data/salon";
+import { nav } from "@/data/salon";
+import { useSiteContent } from "./SiteContentProvider";
 import { InstagramIcon } from "./SocialIcons";
 import { LanguageSwitcher } from "@/i18n/LanguageSwitcher";
 import { useT } from "@/i18n/I18nProvider";
@@ -15,6 +16,7 @@ export function Header({ hasPromo = false }: { hasPromo?: boolean }) {
   // Compare against unprefixed paths so `/fr/tarifs` highlights "Tarifs".
   const pathname = splitLocale(usePathname()).path.replace(/(.)\/$/, "$1");
   const t = useT();
+  const { salon } = useSiteContent();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [lastPathname, setLastPathname] = useState(pathname);

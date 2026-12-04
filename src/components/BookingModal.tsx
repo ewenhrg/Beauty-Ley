@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect } from "react";
-import { salon, booking } from "@/data/salon";
+import { booking } from "@/data/salon";
+import { useSiteContent, useWhatsappBookingUrl } from "./SiteContentProvider";
 import { InstagramIcon, SnapchatIcon, FacebookIcon, WhatsAppIcon } from "./SocialIcons";
-import { whatsappBookingUrl } from "@/lib/whatsapp";
 
 type Props = {
   open: boolean;
@@ -11,6 +11,8 @@ type Props = {
 };
 
 export function BookingModal({ open, onClose }: Props) {
+  const { salon } = useSiteContent();
+  const whatsappBookingUrl = useWhatsappBookingUrl();
   useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {

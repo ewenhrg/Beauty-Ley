@@ -1,10 +1,9 @@
 "use client";
 
-import { salon } from "@/data/salon";
+import { useSiteContent, useWhatsappBookingUrl } from "../SiteContentProvider";
 import { FacebookIcon, InstagramIcon, SnapchatIcon, WhatsAppIcon } from "../SocialIcons";
 import { Eyebrow, StepLead, StepTitle } from "./ui";
 import { useT } from "@/i18n/I18nProvider";
-import { whatsappBookingUrl } from "@/lib/whatsapp";
 
 /**
  * Shown when online booking has no datastore configured. Rather than a broken
@@ -12,6 +11,8 @@ import { whatsappBookingUrl } from "@/lib/whatsapp";
  */
 export function BookingModalFallback({ reason }: { reason: string }) {
   const t = useT();
+  const { salon } = useSiteContent();
+  const whatsappBookingUrl = useWhatsappBookingUrl();
   const networks = [
     { ...salon.social.whatsapp, href: whatsappBookingUrl(t("cta.whatsappMessage")), icon: WhatsAppIcon },
     { ...salon.social.instagram, icon: InstagramIcon },

@@ -13,6 +13,19 @@ const ALLOWED = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
  * (production) or under `public/uploads` (local JSON store).
  */
 export async function uploadFlyerImage(file: File): Promise<string> {
+  return uploadImage(file, { folder: "flyers", maxWidth: 1600, maxHeight: 2000 });
+}
+
+/**
+ * Same pipeline for any admin photo: rotated from EXIF, shrunk to fit
+ * `maxWidth` × `maxHeight` (never enlarged), saved as WebP in `folder`.
+ */
+export async function uploadImage(
+  file: File,
+  options: { folder: string; maxWidth?: number; maxHeight?: number },
+): Promise<string> {
+  const { folder, maxWidth = 1600, maxHeight = 2400 } = options;
+  if (!/^[a-z0-9-]+$/.test(folder)) throw new Error("Dossier d'upload invalide.");
   if (!file || !file.size) {
     throw new ValidationError("Choisissez une photo.", "image");
   }
@@ -27,11 +40,11 @@ export async function uploadFlyerImage(file: File): Promise<string> {
   const input = Buffer.from(await file.arrayBuffer());
   const optimized = await sharp(input)
     .rotate()
-    .resize({ width: 1600, height: 2000, fit: "inside", withoutEnlargement: true })
+    .resize({ width: maxWidth, height: maxHeight, fit: "inside", withoutEnlargement: true })
     .webp({ quality: 82 })
     .toBuffer();
 
-  const filename = `flyers/${newId("img")}.webp`;
+  const filename = `${folder}/${newId("img")}.webp`;
   const token = process.env.BLOB_READ_WRITE_TOKEN?.trim();
 
   if (token) {

@@ -1,5 +1,5 @@
-import { salon } from "@/data/salon";
-import { googleRating, googleReviews, type GoogleReview } from "@/data/reviews";
+import { getSiteContent } from "@/server/repo/site-content";
+import type { GoogleReview } from "@/data/reviews";
 import { getLocale } from "@/i18n/server";
 import { seoCopy } from "@/i18n/seo";
 import { Reveal } from "./Reveal";
@@ -66,6 +66,9 @@ function ReviewCard({ review }: { review: GoogleReview }) {
 
 /** Google rating badge + auto-scrolling client reviews (pauses on hover, static if reduced motion). */
 export async function GoogleReviews() {
+  const { salon, reviews } = await getSiteContent();
+  const googleRating = reviews;
+  const googleReviews = reviews.reviews;
   const locale = await getLocale();
   const copy = seoCopy(locale).reviews;
   const formatted = googleRating.rating.toLocaleString(locale === "en" ? "en-GB" : locale, {

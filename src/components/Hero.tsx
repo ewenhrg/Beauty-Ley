@@ -5,14 +5,16 @@ import { BookingButton } from "./BookingButton";
 import { LocalizedLink } from "./LocalizedLink";
 import { salon } from "@/data/salon";
 import { useT } from "@/i18n/I18nProvider";
+import { useSiteContent } from "./SiteContentProvider";
 
 /** `kicker` ("Beauty salon in Hurghada", localized) is part of the H1 for search engines. */
 export function Hero({ kicker }: { kicker: string }) {
   const t = useT();
+  const { images } = useSiteContent();
   return (
     <section className="relative flex min-h-[100svh] items-end overflow-hidden">
       <Image
-        src="/images/hero.jpg"
+        src={images.hero}
         alt={t("hero.alt")}
         fill
         priority

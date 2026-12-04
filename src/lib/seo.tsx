@@ -7,6 +7,7 @@ import { seoCopy, type PageId } from "@/i18n/seo";
 import { translate } from "@/i18n/t";
 import { categoryKey } from "@/i18n/keys";
 import { getSiteUrl } from "./site";
+import { DEFAULT_SALON, type SalonData } from "./site-content";
 
 /** Public pages. The old price page now redirects to /prestations. */
 export type SitePage = Exclude<PageId, "prices">;
@@ -45,7 +46,7 @@ export function pageMetadata(locale: Locale, page: SitePage): Metadata {
 const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 /** schema.org BeautySalon: what Google uses for the local business panel. */
-export function salonJsonLd(locale: Locale) {
+export function salonJsonLd(locale: Locale, salon: SalonData = DEFAULT_SALON) {
   const siteUrl = getSiteUrl();
   const copy = seoCopy(locale);
 

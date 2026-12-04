@@ -34,7 +34,7 @@ export const categories: ServiceCategory[] = [
   {
     id: "cheveux",
     title: "Cheveux",
-    href: "/prestations#cheveux",
+    href: "/prestations#coiffure",
     image: "/images/work/hair-balayage.jpg",
     imageAlt: "Balayage et brushing, réalisation cheveux Beauty Ley",
     groups: [
@@ -90,7 +90,7 @@ export const categories: ServiceCategory[] = [
   {
     id: "ongles",
     title: "Manucure & onglerie",
-    href: "/prestations#ongles",
+    href: "/prestations#manucure",
     image: "/images/work/nails-french-almond.jpg",
     imageAlt: "Manucure French almond réalisée chez Beauty Ley",
     groups: [
@@ -200,7 +200,7 @@ export const categories: ServiceCategory[] = [
   {
     id: "esthetique",
     title: "Esthétique & épilation",
-    href: "/prestations#esthetique",
+    href: "/prestations#epilation",
     image: "/images/work/waxing-esthetics.png",
     imageAlt: "Soin d'épilation et esthétique chez Beauty Ley",
     groups: [
