@@ -12,6 +12,8 @@ import { JsonLd, pageMetadata, salonJsonLd } from "@/lib/seo";
 import { getStoreStatus } from "@/server/db";
 import { getPublicBannerMessages } from "@/server/repo/banner";
 import { getPublicFlyers } from "@/server/repo/flyers";
+import { getSiteContent } from "@/server/repo/site-content";
+import { SiteContentProvider } from "@/components/SiteContentProvider";
 import { I18nProvider } from "@/i18n/I18nProvider";
 import { messagesFor } from "@/i18n/t";
 import { catalogFor } from "@/i18n/catalog";
@@ -73,6 +75,8 @@ export default async function SiteLayout({
     ? await Promise.all([getPublicBannerMessages(), getPublicFlyers()])
     : [[], []];
   const hasPromo = promoMessages.length > 0;
+  // Photos and gallery edited from /admin/site (defaults when nothing is set).
+  const siteContent = await getSiteContent();
 
   return (
     <html lang={LOCALE_META[locale].html} className={`${outfit.variable} ${cormorant.variable}`}>
@@ -82,6 +86,7 @@ export default async function SiteLayout({
           <a className="skip-link" href="#contenu">
             {t("skip.content")}
           </a>
+          <SiteContentProvider content={siteContent}>
           <BookingProvider online={bookingOnline}>
             <div className={hasPromo ? "has-promo-banner" : undefined}>
               <PromoBanner messages={promoMessages} />
@@ -94,6 +99,7 @@ export default async function SiteLayout({
               <FlyerPopup flyers={flyers} />
             </div>
           </BookingProvider>
+          </SiteContentProvider>
         </I18nProvider>
         <Analytics />
       </body>

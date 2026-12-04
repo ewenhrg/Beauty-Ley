@@ -2,13 +2,14 @@ import Image from "next/image";
 import { BookingButton } from "./BookingButton";
 import { Reveal } from "./Reveal";
 import { getT } from "@/i18n/server";
+import { getSiteContent } from "@/server/repo/site-content";
 
 export async function BookingCta() {
-  const t = await getT();
+  const [t, { images }] = await Promise.all([getT(), getSiteContent()]);
 
   return (
     <section className="relative overflow-hidden">
-      <Image src="/images/salon/pedicure-lounge.jpg" alt="" fill sizes="100vw" quality={60} className="object-cover" />
+      <Image src={images.bookingCta} alt="" fill sizes="100vw" quality={60} className="object-cover" />
       <div className="absolute inset-0 bg-linear-to-br from-terracotta/80 via-rose/70 to-gold-deep/70" />
       <div className="absolute inset-0 bg-linear-to-t from-ink/55 to-transparent" />
       <div

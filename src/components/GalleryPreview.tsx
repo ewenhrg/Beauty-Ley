@@ -1,13 +1,14 @@
 "use client";
 
 import { LocalizedLink } from "./LocalizedLink";
-import { gallery } from "@/data/gallery";
 import { Reveal } from "./Reveal";
 import { Photo } from "./Photo";
 import { useT } from "@/i18n/I18nProvider";
+import { useSiteContent } from "./SiteContentProvider";
 
 export function GalleryPreview() {
   const t = useT();
+  const { gallery } = useSiteContent();
   const preview = gallery.slice(0, 9);
 
   return (
@@ -32,7 +33,7 @@ export function GalleryPreview() {
 
         <ul className="mt-12 columns-1 gap-4 sm:columns-2 lg:columns-3">
           {preview.map((item, index) => (
-            <Reveal as="li" key={item.src} delay={index * 70} className="mb-4 break-inside-avoid">
+            <Reveal as="li" key={item.id} delay={index * 70} className="mb-4 break-inside-avoid">
               <Photo
                 src={item.src}
                 alt={item.alt}

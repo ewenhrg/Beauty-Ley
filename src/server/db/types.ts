@@ -179,6 +179,7 @@ export type AdminPageId =
   | "equipe"
   | "banniere"
   | "flyers"
+  | "site"
   | "parametres"
   | "comptes";
 
@@ -205,6 +206,13 @@ export type FlyerOfferRow = {
   image: string;
   active: boolean;
   sort_order: number;
+};
+
+/** Admin-edited site content (photos, gallery…), one JSON value per key. */
+export type SiteContentRow = {
+  id: string;
+  value: unknown;
+  updated_at: string;
 };
 
 export type AdminUserRow = {
@@ -260,6 +268,7 @@ export type Tables = {
   banner_offers: BannerOfferRow;
   flyer_settings: FlyerSettingsRow;
   flyer_offers: FlyerOfferRow;
+  site_content: SiteContentRow;
 };
 
 export type TableName = keyof Tables;
@@ -282,4 +291,5 @@ export const TABLE_NAMES: TableName[] = [
   "banner_offers",
   "flyer_settings",
   "flyer_offers",
+  "site_content",
 ];

@@ -7,6 +7,7 @@ export const ADMIN_NAV = [
   { id: "equipe", href: "/admin/equipe", label: "Équipe", icon: "team" },
   { id: "banniere", href: "/admin/banniere", label: "Bannière", icon: "banner" },
   { id: "flyers", href: "/admin/flyers", label: "Flyer offre", icon: "flyer" },
+  { id: "site", href: "/admin/site", label: "Contenu du site", icon: "image" },
   { id: "parametres", href: "/admin/parametres", label: "Paramètres", icon: "settings" },
   { id: "comptes", href: "/admin/comptes", label: "Comptes", icon: "users" },
 ] as const;

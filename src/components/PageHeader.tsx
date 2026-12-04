@@ -1,11 +1,12 @@
 import Image from "next/image";
 import type { CSSProperties, ReactNode } from "react";
+import { getSiteContent } from "@/server/repo/site-content";
 
 /**
  * Top of every inner page. Uses the CSS `.reveal` animation (not the JS
  * <Reveal>) so the title is visible before hydration: it is often the LCP.
  */
-export function PageHeader({
+export async function PageHeader({
   eyebrow,
   title,
   children,
@@ -14,10 +15,11 @@ export function PageHeader({
   title: string;
   children?: ReactNode;
 }) {
+  const { images } = await getSiteContent();
   return (
     <header className="relative overflow-hidden pt-[calc(7.25rem+env(safe-area-inset-top)+var(--promo-banner-h,0px))] pb-14 sm:pt-[calc(9rem+var(--promo-banner-h,0px))] sm:pb-24">
       <Image
-        src="/images/salon/nail-bar.jpg"
+        src={images.pageHeader}
         alt=""
         fill
         priority

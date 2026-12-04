@@ -24,6 +24,7 @@ const ADMIN_NAV_KEYS: Record<string, MessageKey> = {
   equipe: "admin.nav.equipe",
   banniere: "admin.nav.banniere",
   flyers: "admin.nav.flyers",
+  site: "admin.nav.site",
   parametres: "admin.nav.parametres",
   comptes: "admin.nav.comptes",
 };

@@ -80,7 +80,16 @@ import {
   setFlyerEnabled,
   updateFlyerOffer,
 } from "@/server/repo/flyers";
-import { uploadFlyerImage } from "@/server/upload-image";
+import { uploadFlyerImage, uploadImage } from "@/server/upload-image";
+import {
+  addGalleryItem,
+  moveGalleryItem,
+  removeGalleryItem,
+  resetGallery,
+  setImageOverride,
+  updateGalleryItem,
+} from "@/server/repo/site-content";
+import { isImageSlot, maxWidthFor } from "@/lib/site-content";
 import { clientIp, hit, reset } from "@/server/rate-limit";
 import { availablePaymentModes } from "@/server/payments";
 import { SupabaseError } from "@/server/db";
@@ -893,4 +902,121 @@ export async function deleteUserAction(
     await deleteUser(asString(formData.get("id"), "id"));
     return "Compte supprimé.";
   }, ["/admin/comptes"]);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Site content (photos, gallery)                                              */
+/* -------------------------------------------------------------------------- */
+
+const SITE_PATHS = ["/admin/site", "/", "/galerie", "/prestations"];
+const GALLERY_GROUPS = ["salon", "work"] as const;
+const GALLERY_SPANS = ["normal", "tall", "wide", "featured"] as const;
+
+function siteSlot(formData: FormData) {
+  const slot = asString(formData.get("slot"), "slot", { max: 80 });
+  if (!isImageSlot(slot)) throw new ValidationError("Emplacement de photo inconnu.");
+  return slot;
+}
+
+function photoFile(formData: FormData) {
+  const file = formData.get("photo");
+  if (!(file instanceof File) || !file.size) throw new ValidationError("Choisissez une photo.", "photo");
+  return file;
+}
+
+function gallerySpan(formData: FormData) {
+  const span = asEnum(formData.get("span") ?? "normal", GALLERY_SPANS, "span");
+  return span === "normal" ? undefined : span;
+}
+
+export async function saveSiteImageAction(
+  _state: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  await guard("site");
+  return run(async () => {
+    const slot = siteSlot(formData);
+    const url = await uploadImage(photoFile(formData), { folder: "site", maxWidth: maxWidthFor(slot) });
+    await setImageOverride(slot, url);
+    return "Photo remplacée. Elle est en ligne.";
+  }, SITE_PATHS);
+}
+
+export async function resetSiteImageAction(
+  _state: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  await guard("site");
+  return run(async () => {
+    await setImageOverride(siteSlot(formData), null);
+    return "Photo d'origine remise.";
+  }, SITE_PATHS);
+}
+
+export async function addGalleryPhotoAction(
+  _state: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  await guard("site");
+  return run(async () => {
+    const file = photoFile(formData);
+    const alt = asString(formData.get("alt"), "alt", { max: 160 });
+    const group = asEnum(formData.get("group"), GALLERY_GROUPS, "group");
+    const span = gallerySpan(formData);
+    const src = await uploadImage(file, { folder: "gallery", maxWidth: 1600, maxHeight: 2000 });
+    await addGalleryItem({ src, alt, group, ...(span ? { span } : {}) });
+    return "Photo ajoutée en tête de galerie.";
+  }, SITE_PATHS);
+}
+
+export async function updateGalleryPhotoAction(
+  _state: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  await guard("site");
+  return run(async () => {
+    const id = asString(formData.get("id"), "id", { max: 80 });
+    const updated = await updateGalleryItem(id, {
+      alt: asString(formData.get("alt"), "alt", { max: 160 }),
+      group: asEnum(formData.get("group"), GALLERY_GROUPS, "group"),
+      span: gallerySpan(formData),
+    });
+    if (!updated) throw new ValidationError("Photo introuvable.");
+    return "Photo mise à jour.";
+  }, SITE_PATHS);
+}
+
+export async function moveGalleryPhotoAction(
+  _state: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  await guard("site");
+  return run(async () => {
+    const id = asString(formData.get("id"), "id", { max: 80 });
+    const direction = formData.get("direction") === "up" ? -1 : 1;
+    await moveGalleryItem(id, direction);
+  }, SITE_PATHS);
+}
+
+export async function removeGalleryPhotoAction(
+  _state: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  await guard("site");
+  return run(async () => {
+    const removed = await removeGalleryItem(asString(formData.get("id"), "id", { max: 80 }));
+    if (!removed) throw new ValidationError("Photo introuvable.");
+    return "Photo retirée de la galerie.";
+  }, SITE_PATHS);
+}
+
+export async function resetGalleryAction(
+  _state: ActionState,
+  _formData: FormData,
+): Promise<ActionState> {
+  await guard("site");
+  return run(async () => {
+    await resetGallery();
+    return "Galerie d'origine remise.";
+  }, SITE_PATHS);
 }

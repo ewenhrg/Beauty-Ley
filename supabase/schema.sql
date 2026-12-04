@@ -278,3 +278,12 @@ create table if not exists admin_users (
 create index if not exists admin_users_staff_idx on admin_users (staff_id);
 
 alter table admin_users enable row level security;
+
+-- Site content edited from /admin/site (page photos, gallery…): one JSON value per key.
+create table if not exists site_content (
+  id         text        primary key,
+  value      jsonb       not null,
+  updated_at timestamptz not null default now()
+);
+
+alter table site_content enable row level security;
