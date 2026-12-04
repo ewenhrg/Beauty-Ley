@@ -46,18 +46,19 @@ export function GalleryGrid({ items: given, limit }: { items?: GalleryItem[]; li
         ))}
       </div>
 
-      <ul className="mt-8 columns-1 gap-3 sm:columns-2 lg:columns-3">
+      {/* Two small columns on phones: half the scroll of one full-width column. */}
+      <ul className="mt-6 columns-2 gap-2 sm:mt-8 sm:gap-3 lg:columns-3">
         {visible.map((item, index) => (
-          <Reveal as="li" key={`${item.src}-${index}`} delay={(index % 6) * 70} className="mb-3 break-inside-avoid">
+          <Reveal as="li" key={`${item.src}-${index}`} delay={(index % 6) * 70} className="mb-2 break-inside-avoid sm:mb-3">
             <button
               type="button"
               onClick={() => setActive(index)}
-              className="hover-lift block w-full rounded-[1.6rem] focus-visible:outline-terracotta"
+              className="hover-lift block w-full overflow-hidden rounded-xl focus-visible:outline-terracotta sm:rounded-[1.6rem]"
             >
               <Photo
                 src={item.src}
                 alt={item.alt}
-                sizes="(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw"
+                sizes="(min-width: 1024px) 400px, 50vw"
                 className="h-auto w-full"
               />
             </button>

@@ -31,14 +31,15 @@ export function GalleryPreview() {
           </LocalizedLink>
         </div>
 
-        <ul className="mt-12 columns-1 gap-4 sm:columns-2 lg:columns-3">
+        {/* Two small columns on phones (and six photos) to keep the page short. */}
+        <ul className="mt-8 columns-2 gap-2.5 sm:mt-12 sm:gap-4 lg:columns-3">
           {preview.map((item, index) => (
-            <Reveal as="li" key={item.id} delay={index * 70} className="mb-4 break-inside-avoid">
+            <Reveal as="li" key={item.id} delay={index * 70} className={`mb-2.5 break-inside-avoid sm:mb-4 ${index >= 6 ? "hidden sm:block" : ""}`}>
               <Photo
                 src={item.src}
                 alt={item.alt}
-                sizes="(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw"
-                className="h-auto w-full rounded-[1.5rem]"
+                sizes="(min-width: 1024px) 400px, 50vw"
+                className="h-auto w-full rounded-xl sm:rounded-[1.5rem]"
               />
             </Reveal>
           ))}
