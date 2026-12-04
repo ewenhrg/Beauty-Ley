@@ -7,12 +7,14 @@ import {
   isImageSlot,
   resolveSiteContent,
   type ImageOverrides,
+  type SalonOverrides,
   type SiteContent,
   type SiteGalleryItem,
 } from "@/lib/site-content";
 
 const IMAGES_KEY = "images";
 const GALLERY_KEY = "gallery";
+const SALON_KEY = "salon";
 const MIGRATION_HINT =
   "La table du contenu du site n'existe pas encore. Exécutez supabase/migrations/20261204_site_content.sql dans Supabase.";
 
@@ -46,11 +48,12 @@ async function writeValue(key: string, value: unknown) {
 export const getSiteContent = cache(async (): Promise<SiteContent> => {
   if (!getStoreStatus().ready) return DEFAULT_SITE_CONTENT;
   try {
-    const [overrides, gallery] = await Promise.all([
+    const [overrides, gallery, salon] = await Promise.all([
       readValue<ImageOverrides>(IMAGES_KEY),
       readValue<SiteGalleryItem[]>(GALLERY_KEY),
+      readValue<SalonOverrides>(SALON_KEY),
     ]);
-    return resolveSiteContent(overrides ?? {}, Array.isArray(gallery) ? gallery : null);
+    return resolveSiteContent(overrides ?? {}, Array.isArray(gallery) ? gallery : null, salon ?? {});
   } catch (error) {
     console.error("[site-content]", error);
     return DEFAULT_SITE_CONTENT;
@@ -116,4 +119,14 @@ export async function moveGalleryItem(id: string, direction: -1 | 1) {
 /** Back to the gallery the site shipped with. */
 export async function resetGallery() {
   await saveGallery(DEFAULT_GALLERY);
+}
+
+/** Salon details as the team last saved them (empty: everything as shipped). */
+export async function getSalonOverrides(): Promise<SalonOverrides> {
+  return (await readValue<SalonOverrides>(SALON_KEY)) ?? {};
+}
+
+/** Replaces the saved salon details; an empty object brings back the originals. */
+export async function saveSalonOverrides(overrides: SalonOverrides) {
+  await writeValue(SALON_KEY, overrides);
 }

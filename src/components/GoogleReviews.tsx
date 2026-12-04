@@ -1,4 +1,4 @@
-import { salon } from "@/data/salon";
+import { getSiteContent } from "@/server/repo/site-content";
 import { googleRating, googleReviews, type GoogleReview } from "@/data/reviews";
 import { getLocale } from "@/i18n/server";
 import { seoCopy } from "@/i18n/seo";
@@ -66,6 +66,7 @@ function ReviewCard({ review }: { review: GoogleReview }) {
 
 /** Google rating badge + auto-scrolling client reviews (pauses on hover, static if reduced motion). */
 export async function GoogleReviews() {
+  const { salon } = await getSiteContent();
   const locale = await getLocale();
   const copy = seoCopy(locale).reviews;
   const formatted = googleRating.rating.toLocaleString(locale === "en" ? "en-GB" : locale, {

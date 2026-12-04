@@ -86,10 +86,18 @@ import {
   moveGalleryItem,
   removeGalleryItem,
   resetGallery,
+  saveSalonOverrides,
   setImageOverride,
   updateGalleryItem,
 } from "@/server/repo/site-content";
-import { isImageSlot, maxWidthFor } from "@/lib/site-content";
+import {
+  DEFAULT_SALON,
+  isImageSlot,
+  maxWidthFor,
+  whatsappDigits,
+  type OpeningSlot,
+  type SalonOverrides,
+} from "@/lib/site-content";
 import { clientIp, hit, reset } from "@/server/rate-limit";
 import { availablePaymentModes } from "@/server/payments";
 import { SupabaseError } from "@/server/db";
@@ -908,7 +916,7 @@ export async function deleteUserAction(
 /* Site content (photos, gallery)                                              */
 /* -------------------------------------------------------------------------- */
 
-const SITE_PATHS = ["/admin/site", "/", "/galerie", "/prestations"];
+const SITE_PATHS = ["/admin/site", "/", "/galerie", "/prestations", "/contact", "/reservation"];
 const GALLERY_GROUPS = ["salon", "work"] as const;
 const GALLERY_SPANS = ["normal", "tall", "wide", "featured"] as const;
 
@@ -1018,5 +1026,112 @@ export async function resetGalleryAction(
   return run(async () => {
     await resetGallery();
     return "Galerie d'origine remise.";
+  }, SITE_PATHS);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Salon details (phone, address, hours, social links)                         */
+/* -------------------------------------------------------------------------- */
+
+const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+function httpsUrl(formData: FormData, field: string, label: string) {
+  const value = asString(formData.get(field), field, { max: 300 });
+  if (!/^https:\/\/[^\s]+$/i.test(value)) {
+    throw new ValidationError(`${label} : collez un lien complet qui commence par https://`, field);
+  }
+  return value;
+}
+
+function phoneValue(formData: FormData, field: string, label: string) {
+  const value = asString(formData.get(field), field, { max: 32 });
+  if (whatsappDigits(value).length < 8) throw new ValidationError(`${label} : numéro invalide.`, field);
+  return value;
+}
+
+function openingHours(formData: FormData): OpeningSlot[] {
+  const hours: OpeningSlot[] = [];
+  for (let day = 0; day < 7; day += 1) {
+    if (formData.get(`closed-${day}`) === "on") continue;
+    const opens = String(formData.get(`opens-${day}`) ?? "");
+    const closes = String(formData.get(`closes-${day}`) ?? "");
+    if (!TIME_PATTERN.test(opens) || !TIME_PATTERN.test(closes) || opens >= closes) {
+      throw new ValidationError("Horaires : chaque jour ouvert doit avoir une heure d'ouverture avant l'heure de fermeture.");
+    }
+    hours.push({ day, opens, closes });
+  }
+  return hours;
+}
+
+export async function saveSalonInfoAction(
+  _state: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  await guard("site");
+  return run(async () => {
+    const base = DEFAULT_SALON;
+    const next: Required<SalonOverrides> = {
+      phone: phoneValue(formData, "phone", "Téléphone"),
+      phoneDisplay: asString(formData.get("phoneDisplay"), "phoneDisplay", { max: 40 }),
+      whatsappNumber: phoneValue(formData, "whatsappNumber", "WhatsApp"),
+      whatsappDisplay: asString(formData.get("whatsappDisplay"), "whatsappDisplay", { max: 40 }),
+      street: asString(formData.get("street"), "street", { max: 120 }),
+      locality: asString(formData.get("locality"), "locality", { max: 80 }),
+      region: asString(formData.get("region"), "region", { max: 80 }),
+      postalCode: asString(formData.get("postalCode"), "postalCode", { max: 20 }),
+      mapsUrl: httpsUrl(formData, "mapsUrl", "Lien Google Maps"),
+      placeUrl: httpsUrl(formData, "placeUrl", "Lien de la fiche Google"),
+      instagramUrl: httpsUrl(formData, "instagramUrl", "Instagram"),
+      instagramHandle: asString(formData.get("instagramHandle"), "instagramHandle", { max: 60 }),
+      facebookUrl: httpsUrl(formData, "facebookUrl", "Facebook"),
+      facebookHandle: asString(formData.get("facebookHandle"), "facebookHandle", { max: 60 }),
+      snapchatUrl: httpsUrl(formData, "snapchatUrl", "Snapchat"),
+      snapchatHandle: asString(formData.get("snapchatHandle"), "snapchatHandle", { max: 60 }),
+      hours: openingHours(formData),
+    };
+
+    // Keep only what differs from the shipped details, so code defaults still apply elsewhere.
+    const shipped: Required<SalonOverrides> = {
+      phone: base.phone,
+      phoneDisplay: base.phoneDisplay,
+      whatsappNumber: `+${whatsappDigits(base.social.whatsapp.href)}`,
+      whatsappDisplay: base.social.whatsapp.handle,
+      street: base.address.street,
+      locality: base.address.locality,
+      region: base.address.region,
+      postalCode: base.address.postalCode,
+      mapsUrl: base.location.mapsUrl,
+      placeUrl: base.location.placeUrl,
+      instagramUrl: base.social.instagram.href,
+      instagramHandle: base.social.instagram.handle,
+      facebookUrl: base.social.facebook.href,
+      facebookHandle: base.social.facebook.handle,
+      snapchatUrl: base.social.snapchat.href,
+      snapchatHandle: base.social.snapchat.handle,
+      hours: base.openingHours,
+    };
+    const overrides: SalonOverrides = {};
+    for (const key of Object.keys(next) as Array<keyof SalonOverrides>) {
+      const changed =
+        key === "hours"
+          ? JSON.stringify(next.hours) !== JSON.stringify(shipped.hours)
+          : key === "whatsappNumber"
+            ? whatsappDigits(next.whatsappNumber) !== whatsappDigits(shipped.whatsappNumber)
+            : next[key] !== shipped[key];
+      if (changed) Object.assign(overrides, { [key]: next[key] });
+    }
+    await saveSalonOverrides(overrides);
+    return "Informations du salon enregistrées. Elles sont en ligne.";
+  }, SITE_PATHS);
+}
+
+export async function resetSalonInfoAction(
+  _state: ActionState,
+  _formData: FormData,
+): Promise<ActionState> {
+  await guard("site");
+  return run(async () => {
+    await saveSalonOverrides({});
+    return "Informations d'origine remises.";
   }, SITE_PATHS);
 }

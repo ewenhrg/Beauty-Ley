@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, type ReactNode } from "react";
-import { DEFAULT_SITE_CONTENT, type SiteContent } from "@/lib/site-content";
+import { DEFAULT_SITE_CONTENT, whatsappLink, type SiteContent } from "@/lib/site-content";
 
 const SiteContentContext = createContext<SiteContent>(DEFAULT_SITE_CONTENT);
 
@@ -18,4 +18,10 @@ export function SiteContentProvider({
 
 export function useSiteContent() {
   return useContext(SiteContentContext);
+}
+
+/** WhatsApp chat link of the salon (as edited in the admin), with an optional message. */
+export function useWhatsappBookingUrl() {
+  const { salon } = useSiteContent();
+  return (text?: string) => whatsappLink(salon, text);
 }

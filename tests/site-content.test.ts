@@ -9,10 +9,11 @@ import {
   moveGalleryItem,
   removeGalleryItem,
   resetGallery,
+  saveSalonOverrides,
   setImageOverride,
   updateGalleryItem,
 } from "@/server/repo/site-content";
-import { DEFAULT_GALLERY, PAGE_IMAGE_SLOTS } from "@/lib/site-content";
+import { DEFAULT_GALLERY, DEFAULT_SALON, PAGE_IMAGE_SLOTS, resolveSalon, whatsappLink } from "@/lib/site-content";
 
 beforeEach(async () => {
   await ensureSeeded();
@@ -78,5 +79,35 @@ describe("gallery", () => {
     const added = await addGalleryItem({ src: "/uploads/gallery/b.webp", alt: "B", group: "work" });
     const content = await getSiteContent();
     expect(content.gallery[0].id).toBe(added.id);
+  });
+});
+
+describe("salon details", () => {
+  it("keeps the shipped details when nothing is saved", () => {
+    expect(resolveSalon({})).toEqual(DEFAULT_SALON);
+  });
+
+  it("builds the WhatsApp link from the number the team types", () => {
+    const salon = resolveSalon({ whatsappNumber: "+20 100 000 0000" });
+    expect(salon.social.whatsapp.href).toBe("https://wa.me/201000000000");
+    expect(salon.social.whatsapp.handle).toBe("+20 100 000 0000");
+    expect(whatsappLink(salon, "Bonjour")).toBe("https://wa.me/201000000000?text=Bonjour");
+  });
+
+  it("applies new hours, with closed days left out", () => {
+    const hours = [{ day: 1, opens: "10:00", closes: "19:00" }];
+    expect(resolveSalon({ hours }).openingHours).toEqual(hours);
+  });
+
+  it("is what the public site reads after a save, and resets", async () => {
+    await saveSalonOverrides({ phoneDisplay: "+20 100 000 0000", street: "Nouvelle adresse 12" });
+    let salon = (await getSiteContent()).salon;
+    expect(salon.phoneDisplay).toBe("+20 100 000 0000");
+    expect(salon.address.street).toBe("Nouvelle adresse 12");
+    expect(salon.address.locality).toBe(DEFAULT_SALON.address.locality);
+
+    await saveSalonOverrides({});
+    salon = (await getSiteContent()).salon;
+    expect(salon).toEqual(DEFAULT_SALON);
   });
 });

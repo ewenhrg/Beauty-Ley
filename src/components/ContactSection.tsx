@@ -1,10 +1,11 @@
-import { salon } from "@/data/salon";
+import { getSiteContent } from "@/server/repo/site-content";
 import { BookingButton } from "./BookingButton";
 import { InstagramIcon, FacebookIcon, SnapchatIcon, WhatsAppIcon } from "./SocialIcons";
 import { Reveal } from "./Reveal";
 import { getT } from "@/i18n/server";
 
 export async function ContactSection() {
+  const { salon } = await getSiteContent();
   const t = await getT();
 
   return (

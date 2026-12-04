@@ -1,5 +1,6 @@
 import { gallery as defaultGallery, type GalleryItem } from "@/data/gallery";
 import { categories } from "@/data/services";
+import { salon as shippedSalon } from "@/data/salon";
 
 /**
  * Site content the team edits from /admin/site instead of in the code.
@@ -67,9 +68,110 @@ export type SiteImages = Record<PageImageSlot, string> & {
 
 export type SiteGalleryItem = GalleryItem & { id: string };
 
+export type OpeningSlot = { day: number; opens: string; closes: string };
+export type SocialLink = { label: string; handle: string; href: string };
+
+/** Same shape as `data/salon`, with the fields the team can change widened to strings. */
+export type SalonData = {
+  name: string;
+  tagline: string;
+  city: string;
+  country: string;
+  currency: string;
+  phone: string;
+  phoneDisplay: string;
+  address: { street: string; locality: string; region: string; postalCode: string; countryCode: string };
+  openingHours: OpeningSlot[];
+  location: { lat: number; lng: number; mapsUrl: string; placeUrl: string; embedUrl: string };
+  social: { instagram: SocialLink; snapchat: SocialLink; facebook: SocialLink; whatsapp: SocialLink };
+};
+
+/** What the admin form edits. Every field is optional: unset means "as shipped". */
+export type SalonOverrides = Partial<{
+  phone: string;
+  phoneDisplay: string;
+  whatsappNumber: string;
+  whatsappDisplay: string;
+  street: string;
+  locality: string;
+  region: string;
+  postalCode: string;
+  mapsUrl: string;
+  placeUrl: string;
+  instagramUrl: string;
+  instagramHandle: string;
+  facebookUrl: string;
+  facebookHandle: string;
+  snapchatUrl: string;
+  snapchatHandle: string;
+  /** Seven entries (0 = Sunday); a closed day has no entry. */
+  hours: OpeningSlot[];
+}>;
+
+export const DEFAULT_SALON: SalonData = JSON.parse(JSON.stringify(shippedSalon));
+
+/** Digits only, for wa.me links: "+20 128 134 3424" -> "201281343424". */
+export function whatsappDigits(value: string) {
+  return value.replace(/\D/g, "");
+}
+
+export function resolveSalon(overrides: SalonOverrides = {}): SalonData {
+  const base = DEFAULT_SALON;
+  const pick = (value: string | undefined, fallback: string) => value?.trim() || fallback;
+  const whatsappNumber = overrides.whatsappNumber?.trim();
+  return {
+    ...base,
+    phone: pick(overrides.phone, base.phone),
+    phoneDisplay: pick(overrides.phoneDisplay, base.phoneDisplay),
+    address: {
+      ...base.address,
+      street: pick(overrides.street, base.address.street),
+      locality: pick(overrides.locality, base.address.locality),
+      region: pick(overrides.region, base.address.region),
+      postalCode: pick(overrides.postalCode, base.address.postalCode),
+    },
+    openingHours: Array.isArray(overrides.hours) ? overrides.hours : base.openingHours,
+    location: {
+      ...base.location,
+      mapsUrl: pick(overrides.mapsUrl, base.location.mapsUrl),
+      placeUrl: pick(overrides.placeUrl, base.location.placeUrl),
+    },
+    social: {
+      instagram: {
+        ...base.social.instagram,
+        href: pick(overrides.instagramUrl, base.social.instagram.href),
+        handle: pick(overrides.instagramHandle, base.social.instagram.handle),
+      },
+      facebook: {
+        ...base.social.facebook,
+        href: pick(overrides.facebookUrl, base.social.facebook.href),
+        handle: pick(overrides.facebookHandle, base.social.facebook.handle),
+      },
+      snapchat: {
+        ...base.social.snapchat,
+        href: pick(overrides.snapchatUrl, base.social.snapchat.href),
+        handle: pick(overrides.snapchatHandle, base.social.snapchat.handle),
+      },
+      whatsapp: {
+        ...base.social.whatsapp,
+        href: whatsappNumber ? `https://wa.me/${whatsappDigits(whatsappNumber)}` : base.social.whatsapp.href,
+        handle: pick(overrides.whatsappDisplay, whatsappNumber || base.social.whatsapp.handle),
+      },
+    },
+  };
+}
+
+/** Official WhatsApp chat, with an optional prefilled message. */
+export function whatsappLink(salon: SalonData, text?: string) {
+  const base = salon.social.whatsapp.href;
+  if (!text?.trim()) return base;
+  return `${base}?text=${encodeURIComponent(text.trim())}`;
+}
+
 export type SiteContent = {
   images: SiteImages;
   gallery: SiteGalleryItem[];
+  salon: SalonData;
 };
 
 /** Stored overrides: slot id (or `category:<id>`) to image URL. */
@@ -93,6 +195,7 @@ export const DEFAULT_GALLERY: SiteGalleryItem[] = defaultGallery.map((item, inde
 export function resolveSiteContent(
   overrides: ImageOverrides = {},
   gallery: SiteGalleryItem[] | null = null,
+  salon: SalonOverrides = {},
 ): SiteContent {
   const pick = (key: string, fallback: string) => overrides[key]?.trim() || fallback;
   const images = Object.fromEntries(
@@ -106,6 +209,7 @@ export function resolveSiteContent(
       ),
     },
     gallery: gallery ?? DEFAULT_GALLERY,
+    salon: resolveSalon(salon),
   };
 }
 

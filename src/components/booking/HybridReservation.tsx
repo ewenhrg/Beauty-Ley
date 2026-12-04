@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { BookingApiError, fetchCatalog } from "@/lib/booking-client";
 import type { CatalogDto, ServiceDto } from "@/lib/booking-types";
 import { priceLabel } from "@/lib/booking-types";
-import { whatsappBookingUrl } from "@/lib/whatsapp";
+import { useWhatsappBookingUrl } from "../SiteContentProvider";
 import { useT } from "@/i18n/I18nProvider";
 import { WhatsAppIcon } from "../SocialIcons";
 import { BookingFlow } from "./BookingFlow";
@@ -19,6 +19,7 @@ function normalise(value: string) {
 
 export function HybridReservation() {
   const t = useT();
+  const whatsappBookingUrl = useWhatsappBookingUrl();
   const [catalog, setCatalog] = useState<CatalogDto | null>(null);
   const [catalogError, setCatalogError] = useState<string | null>(null);
   const [categoryId, setCategoryId] = useState("");

@@ -81,7 +81,7 @@ export default async function SiteLayout({
   return (
     <html lang={LOCALE_META[locale].html} className={`${outfit.variable} ${cormorant.variable}`}>
       <body className="font-sans antialiased">
-        <JsonLd data={salonJsonLd(locale)} />
+        <JsonLd data={salonJsonLd(locale, siteContent.salon)} />
         <I18nProvider locale={locale} messages={messagesFor(locale)} catalog={catalogFor(locale)}>
           <a className="skip-link" href="#contenu">
             {t("skip.content")}

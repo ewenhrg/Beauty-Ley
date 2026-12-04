@@ -1,12 +1,13 @@
 "use client";
 
-import { salon } from "@/data/salon";
+import { useSiteContent } from "./SiteContentProvider";
 import { InstagramIcon, FacebookIcon, SnapchatIcon, WhatsAppIcon } from "./SocialIcons";
 import { Reveal } from "./Reveal";
 import { useT } from "@/i18n/I18nProvider";
 
 export function SocialSection() {
   const t = useT();
+  const { salon } = useSiteContent();
   const networks = [
     { ...salon.social.whatsapp, icon: WhatsAppIcon, tone: "bg-blush/40" },
     { ...salon.social.instagram, icon: InstagramIcon, tone: "bg-gold/20" },

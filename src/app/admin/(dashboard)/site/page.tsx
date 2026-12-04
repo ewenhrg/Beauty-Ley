@@ -1,8 +1,9 @@
 import { Card } from "@/components/admin/ui";
 import { GalleryManager, ImageSlotCard, type ImageSlotView } from "@/components/admin/SiteContentEditor";
 import { requirePage } from "@/server/access";
-import { getGallery, getImageOverrides } from "@/server/repo/site-content";
-import { CATEGORY_IMAGE_SLOTS, PAGE_IMAGE_SLOTS } from "@/lib/site-content";
+import { getGallery, getImageOverrides, getSalonOverrides } from "@/server/repo/site-content";
+import { SalonInfoForm } from "@/components/admin/SalonInfoForm";
+import { CATEGORY_IMAGE_SLOTS, PAGE_IMAGE_SLOTS, resolveSalon, type SalonOverrides } from "@/lib/site-content";
 
 export const dynamic = "force-dynamic";
 
@@ -11,9 +12,14 @@ export default async function AdminSitePage() {
 
   let overrides: Record<string, string> = {};
   let gallery: Awaited<ReturnType<typeof getGallery>> = [];
+  let salonOverrides: SalonOverrides = {};
   let problem: string | null = null;
   try {
-    [overrides, gallery] = await Promise.all([getImageOverrides(), getGallery()]);
+    [overrides, gallery, salonOverrides] = await Promise.all([
+      getImageOverrides(),
+      getGallery(),
+      getSalonOverrides(),
+    ]);
   } catch (error) {
     problem = error instanceof Error ? error.message : "Contenu du site indisponible.";
   }
@@ -43,7 +49,7 @@ export default async function AdminSitePage() {
         <p className="text-gradient text-[11px] font-semibold tracking-[0.28em] uppercase">Site</p>
         <h1 className="font-display mt-2 text-3xl text-ink sm:text-4xl">Contenu du site</h1>
         <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-ink-soft">
-          Changez les photos du site et gérez la galerie, sans toucher au code. Chaque changement
+          Changez les informations du salon, les photos du site et la galerie, sans toucher au code. Chaque changement
           est en ligne en quelques secondes. Photos JPG, PNG ou WebP, 8 Mo maximum : elles sont
           redimensionnées et compressées automatiquement.
         </p>
@@ -55,6 +61,17 @@ export default async function AdminSitePage() {
         </p>
       ) : (
         <div className="mt-8 space-y-8">
+          <Card title="Informations du salon">
+            <p className="-mt-2 mb-5 text-sm text-ink-soft">
+              Téléphone, WhatsApp, adresse, horaires, réseaux sociaux : utilisés dans le pied de
+              page, la page Contact, les boutons WhatsApp et les informations envoyées à Google.
+            </p>
+            <SalonInfoForm
+              salon={resolveSalon(salonOverrides)}
+              custom={Object.keys(salonOverrides).length > 0}
+            />
+          </Card>
+
           <Card title="Photos des pages">
             <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
               {pageSlots.map((view) => (

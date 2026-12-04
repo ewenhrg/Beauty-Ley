@@ -1,4 +1,4 @@
-import { salon } from "@/data/salon";
+import { getSiteContent } from "@/server/repo/site-content";
 import { intlLocale } from "@/i18n/config";
 import { getLocale } from "@/i18n/server";
 import { seoCopy } from "@/i18n/seo";
@@ -21,6 +21,7 @@ function weekdayName(intl: string, day: number) {
  * "beauty salon Hurghada" in each language.
  */
 export async function LocalSeo() {
+  const { salon } = await getSiteContent();
   const locale = await getLocale();
   const copy = seoCopy(locale);
   const intl = intlLocale(locale);

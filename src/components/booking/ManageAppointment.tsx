@@ -17,7 +17,7 @@ import { ActionButton, Notice, Skeleton, SummaryRow } from "./ui";
 import { useT, useLocale } from "@/i18n/I18nProvider";
 import { statusKey } from "@/i18n/keys";
 import { intlLocale } from "@/i18n/config";
-import { whatsappBookingUrl } from "@/lib/whatsapp";
+import { useWhatsappBookingUrl } from "../SiteContentProvider";
 
 export function ManageAppointment({
   appointment: initial,
@@ -29,6 +29,7 @@ export function ManageAppointment({
   cancellationWindowHours: number;
 }) {
   const t = useT();
+  const whatsappBookingUrl = useWhatsappBookingUrl();
   const locale = useLocale();
   const [appointment, setAppointment] = useState(initial);
   const [mode, setMode] = useState<"view" | "reschedule" | "confirm-cancel">("view");
